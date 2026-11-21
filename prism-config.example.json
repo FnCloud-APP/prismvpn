@@ -1,0 +1,348 @@
+{
+  "domain": [
+    "https://panel.example.com"
+  ],
+  "version": {
+    "windows": "",
+    "macos": "",
+    "android": ""
+  },
+  "download": {
+    "windows": "",
+    "macos": "",
+    "android": ""
+  },
+  "notes": "PrismVPN 安装包就绪后再填写版本与下载地址",
+  "api_path": "api/v1",
+  "crisp_id": "9196dd5e-20d3-4a1a-9244-3cc3d7df4268",
+  "invite_url": "https://v.fnyun.us",
+  "group_url": "https://link3.cc/fnyun",
+  "client_url": "https://nb.fnyun.hk",
+  "cap_api_endpoint": "https://captcha.fnylink.xyz/e44d86b404/",
+  "shopCardColor": [
+    [
+      "#0C1B45",
+      "#1E3C8C",
+      "#3C74DC"
+    ],
+    [
+      "#0A0E12",
+      "#212A33",
+      "#4C5F6E"
+    ],
+    [
+      "#250F3E",
+      "#6C1F8E",
+      "#C43FA6"
+    ],
+    [
+      "#3E1606",
+      "#964f18",
+      "#e45a15"
+    ],
+    [
+      "#0C1B45",
+      "#1E3C8C",
+      "#3C74DC"
+    ],
+    [
+      "#251503",
+      "#6F4310",
+      "#C1912F"
+    ],
+    [
+      "#250F3E",
+      "#6C1F8E",
+      "#C43FA6"
+    ]
+  ],
+  "ui_control": {
+    "go_website": true,
+    "go_gift_card": true,
+    "go_traffic": false,
+    "go_crisp": true,
+    "go_group": true,
+    "cap_captcha": false,
+    "on_celebration_on_connection": true,
+    "home_hero": "none"
+  },
+  "node_transform": {
+    "enabled": true,
+    "remove_info_nodes": true,
+    "prepend_categories": true,
+    "info_prefixes": [
+      "剩余流量",
+      "套餐到期",
+      "距离下次重置剩余",
+      "到期时间",
+      "流量重置",
+      "ss节点无法连接",
+      "自动选择",
+      "故障转移"
+    ],
+    "hidden_patterns": [
+      "官网地址",
+      "没网时请更新",
+      "已上线新.*节点"
+    ],
+    "categories": [
+      {
+        "enabled": true,
+        "name": "🤖AI 专用",
+        "type": "select",
+        "patterns": [
+          "AI|GPT|ChatGPT|OpenAI|Claude|Gemini|新加坡|美国|日本"
+        ],
+        "exclude_patterns": [],
+        "test_url": "http://www.gstatic.com/generate_204",
+        "interval": 300,
+        "tolerance": 50
+      },
+      {
+        "enabled": true,
+        "name": "📺流媒体解锁",
+        "type": "select",
+        "patterns": [
+          "流媒体|Netflix|Disney|HBO|Prime|YouTube|TikTok|Media|香港"
+        ],
+        "exclude_patterns": [],
+        "test_url": "http://www.gstatic.com/generate_204",
+        "interval": 300,
+        "tolerance": 50
+      }
+    ]
+  },
+  "startup_script": {
+    "enabled": false,
+    "revision": "",
+    "platform": "all",
+    "content": ""
+  },
+  "home_notices": [
+    {
+      "platform": "all",
+      "type": "marquee",
+      "content": "欢迎使用 PrismVPN 棱镜",
+      "action": "page:crisp"
+    }
+  ],
+  "home_banners": [
+    {
+      "platform": "all",
+      "type": "image",
+      "image": "https://tencentcdna.production.link3.cc/user_create_images/link3_1750703159775/multiple_images/1775689785987",
+      "height": 200,
+      "width": 400
+    },
+    {
+      "platform": "all",
+      "type": "image",
+      "image": "https://tencentcdna.production.link3.cc/user_create_images/link3_1750703159775/multiple_images/1775689785888",
+      "height": 200,
+      "width": 400
+    }
+  ],
+  "more_conf": {
+    "banners": [
+      {
+        "image": "https://tencentcdna.production.link3.cc/user_create_images/link3_1750703159775/multiple_images/1788852351838",
+        "url": "https://shop.fnyun.us",
+        "height": 200,
+        "width": 400
+      }
+    ],
+    "categories": [
+      {
+        "title": "蜂鸟生态",
+        "apps": [
+          {
+            "name": "永久官网",
+            "icon": "https://tencentcdna.production.link3.cc/user_create_images/link3_1742225483539/multiple_images/1785425633677",
+            "url": "https://link3.cc/fnyun"
+          },
+          {
+            "name": "FnShop账号商城",
+            "icon": "https://tencentcdna.production.link3.cc/user_create_images/link3_1735971839010/module_urls/icon_1763444962293",
+            "url": "https://shop.fnyun.us"
+          },
+          {
+            "name": "蜂鸟云技术平台",
+            "icon": "https://tencentcdna.production.link3.cc/profile_images/1750355261281",
+            "url": "https://blog.fnyun.us"
+          },
+          {
+            "name": "安卓下载全球应用",
+            "icon": "https://tencentcdna.production.link3.cc/user_create_images/link3_1750703159775/multiple_images/1786268381826",
+            "url": "https://blog.fnyun.us/azxz"
+          }
+        ]
+      },
+      {
+        "title": "AI",
+        "apps": [
+          {
+            "name": "ChatGPT",
+            "icon": "https://tencentcdna.production.link3.cc/user_create_images/link3_1750703159775/multiple_images/1760163219492",
+            "url": "https://chatgpt.com"
+          },
+          {
+            "name": "Claude",
+            "icon": "https://tencentcdna.production.link3.cc/user_create_images/link3_1742225483539/multiple_images/1785427138689",
+            "url": "https://claude.ai"
+          },
+          {
+            "name": "Gemini",
+            "icon": "https://tencentcdna.production.link3.cc/user_create_images/link3_1742225483539/multiple_images/1786260862443",
+            "url": "https://gemini.google.com"
+          },
+          {
+            "name": "Midjourney (AI绘画)",
+            "icon": "https://tencentcdna.production.link3.cc/user_create_images/link3_1750703159775/multiple_images/1786268397725",
+            "url": "https://www.midjourney.com"
+          }
+        ]
+      },
+      {
+        "title": "社交媒体",
+        "apps": [
+          {
+            "name": "X (Twitter)",
+            "icon": "https://tencentcdna.production.link3.cc/user_create_images/link3_1750703159775/multiple_images/1775689874018",
+            "url": "https://x.com"
+          },
+          {
+            "name": "TikTok",
+            "icon": "https://tencentcdna.production.link3.cc/user_create_images/link3_1750703159775/multiple_images/1775693137745",
+            "url": "https://www.tiktok.com"
+          },
+          {
+            "name": "Instagram",
+            "icon": "https://tencentcdna.production.link3.cc/user_create_images/link3_1750703159775/multiple_images/1755331043844",
+            "url": "https://www.instagram.com"
+          },
+          {
+            "name": "Google",
+            "icon": "https://tencentcdna.production.link3.cc/user_create_images/link3_1750703159775/multiple_images/1755326352581",
+            "url": "https://www.google.com"
+          },
+          {
+            "name": "Telegram",
+            "icon": "https://tencentcdna.production.link3.cc/user_create_images/link3_1750703159775/multiple_images/1755321864144",
+            "url": "https://telegram.org"
+          },
+          {
+            "name": "LinkedIn",
+            "icon": "https://tencentcdna.production.link3.cc/user_create_images/link3_1750703159775/multiple_images/1775689874541",
+            "url": "https://www.linkedin.com"
+          },
+          {
+            "name": "Threads",
+            "icon": "https://tencentcdna.production.link3.cc/user_create_images/link3_1750703159775/multiple_images/1786268381054",
+            "url": "https://www.threads.net"
+          },
+          {
+            "name": "Facebook",
+            "icon": "https://tencentcdna.production.link3.cc/user_create_images/link3_1750703159775/multiple_images/1786263952905",
+            "url": "https://www.facebook.com"
+          }
+        ]
+      },
+      {
+        "title": "影视音频",
+        "apps": [
+          {
+            "name": "YouTube",
+            "icon": "https://tencentcdna.production.link3.cc/user_create_images/link3_1750703159775/multiple_images/1786264652848",
+            "url": "https://www.youtube.com"
+          },
+          {
+            "name": "Netflix",
+            "icon": "https://tencentcdna.production.link3.cc/user_create_images/link3_1750703159775/multiple_images/1786264653516",
+            "url": "https://www.netflix.com"
+          },
+          {
+            "name": "Spotify",
+            "icon": "https://tencentcdna.production.link3.cc/user_create_images/link3_1750703159775/multiple_images/1775689874065",
+            "url": "https://open.spotify.com"
+          },
+          {
+            "name": "Disney+",
+            "icon": "https://tencentcdna.production.link3.cc/user_create_images/link3_1742225483539/multiple_images/1786265107628",
+            "url": "https://www.disneyplus.com"
+          },
+          {
+            "name": "HBO Max",
+            "icon": "https://tencentcdna.production.link3.cc/user_create_images/link3_1742225483539/multiple_images/1786265107888",
+            "url": "https://www.max.com"
+          },
+          {
+            "name": "Hulu",
+            "icon": "https://tencentcdna.production.link3.cc/user_create_images/link3_1742225483539/multiple_images/1786265107862",
+            "url": "https://www.hulu.com"
+          }
+        ]
+      },
+      {
+        "title": "新闻资讯",
+        "apps": [
+          {
+            "name": "Reuters (路透社)",
+            "icon": "https://tencentcdna.production.link3.cc/user_create_images/link3_1742225483539/multiple_images/1786265665520",
+            "url": "https://www.reuters.com"
+          },
+          {
+            "name": "Bloomberg (彭博社)",
+            "icon": "https://tencentcdna.production.link3.cc/user_create_images/link3_1742225483539/multiple_images/1786265665786",
+            "url": "https://www.bloomberg.com"
+          },
+          {
+            "name": "The New York Times (纽约时报)",
+            "icon": "https://tencentcdna.production.link3.cc/user_create_images/link3_1742225483539/multiple_images/1786265665968",
+            "url": "https://www.nytimes.com"
+          },
+          {
+            "name": "BBC News",
+            "icon": "https://tencentcdna.production.link3.cc/user_create_images/link3_1742225483539/multiple_images/1786265666171",
+            "url": "https://www.bbc.com/news"
+          },
+          {
+            "name": "Google新闻",
+            "icon": "https://tencentcdna.production.link3.cc/user_create_images/link3_1742225483539/multiple_images/1786265666272",
+            "url": "https://news.google.com"
+          }
+        ]
+      },
+      {
+        "title": "游戏平台",
+        "apps": [
+          {
+            "name": "Steam",
+            "icon": "https://tencentcdna.production.link3.cc/user_create_images/link3_1742225483539/multiple_images/1786266575239",
+            "url": "https://store.steampowered.com"
+          },
+          {
+            "name": "Epic Games Store",
+            "icon": "https://tencentcdna.production.link3.cc/user_create_images/link3_1742225483539/multiple_images/1786266575337",
+            "url": "https://store.epicgames.com"
+          },
+          {
+            "name": "Xbox",
+            "icon": "https://tencentcdna.production.link3.cc/user_create_images/link3_1742225483539/multiple_images/1786266575441",
+            "url": "https://www.xbox.com"
+          },
+          {
+            "name": "Nintendo (任天堂)",
+            "icon": "https://tencentcdna.production.link3.cc/user_create_images/link3_1742225483539/multiple_images/1786266574611",
+            "url": "https://www.nintendo.com"
+          },
+          {
+            "name": "PlayStation",
+            "icon": "https://tencentcdna.production.link3.cc/user_create_images/link3_1742225483539/multiple_images/1786266575125",
+            "url": "https://store.playstation.com"
+          }
+        ]
+      }
+    ]
+  },
+  "revision": 1
+}

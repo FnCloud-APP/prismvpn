@@ -1,0 +1,16 @@
+title: PrismVPN
+background: background.png
+icon-size: 112
+window:
+  size:
+    width: 800
+    height: 520
+contents:
+  - x: 600
+    y: 325
+    type: link
+    path: "/Applications"
+  - x: 200
+    y: 325
+    type: file
+    path: PrismVPN.app

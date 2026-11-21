@@ -1,0 +1,10 @@
+{
+  "title": "PrismVPN Preview",
+  "background": "background.png",
+  "icon-size": 112,
+  "window": {"size": {"width": 800, "height": 520}},
+  "contents": [
+    {"x": 200, "y": 325, "type": "file", "path": "../../../build/macos/Build/Products/Debug/PrismVPN.app"},
+    {"x": 600, "y": 325, "type": "link", "path": "/Applications"}
+  ]
+}
