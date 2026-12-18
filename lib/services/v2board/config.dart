@@ -264,13 +264,14 @@ class OssPanelConfigLoader {
         }
       }),
     );
-    var selected = cached;
+    PanelConfig? selected;
     for (final config in results) {
       if (config != null &&
           (selected == null || config.revision >= selected.revision)) {
         selected = config;
       }
     }
+    selected ??= cached;
     if (selected == null) throw const PanelFailure('configuration');
     await storage.write('config:$ossUrls', jsonEncode(selected.toJson()));
     return selected;

@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'remote_web.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/services/v2board/account_api.dart';
 import 'package:fl_clash/services/v2board/controller.dart';
@@ -11,9 +13,17 @@ import 'account_style.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'market.dart';
 
-class PanelTicketsPage extends StatelessWidget {
+class PanelTicketsPage extends StatefulWidget {
   const PanelTicketsPage({super.key, required this.controller});
   final PanelController controller;
+  @override
+  State<PanelTicketsPage> createState() => _PanelTicketsPageState();
+}
+
+class _PanelTicketsPageState extends State<PanelTicketsPage> {
+  PanelController get controller => widget.controller;
+  int? _selectedId;
+  String _ticketSearch = '';
   @override
   Widget build(BuildContext context) => PanelDataPage<List<Json>>(
     controller: controller,
@@ -21,8 +31,20 @@ class PanelTicketsPage extends StatelessWidget {
     load: controller.tickets,
     builder: (context, tickets, reload) {
       final l = context.appLocalizations;
-      return PanelContent(
+      final list = PanelContent(
         children: [
+          TextFormField(
+            initialValue: _ticketSearch,
+            decoration: InputDecoration(
+              hintText: l.search,
+              prefixIcon: const Padding(
+                padding: EdgeInsets.all(14),
+                child: GlyphIcon(AppGlyphs.search, size: 20),
+              ),
+            ),
+            onChanged: (value) => setState(() => _ticketSearch = value),
+          ),
+          const SizedBox(height: 16),
           Align(
             alignment: Alignment.centerRight,
             child: PanelActionButton(
@@ -60,17 +82,28 @@ class PanelTicketsPage extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           if (tickets.isEmpty) Text(l.v2Empty),
-          for (final ticket in tickets) ...[
+          for (final ticket in tickets.where(
+            (ticket) => '${ticket['subject'] ?? ''}'.toLowerCase().contains(
+              _ticketSearch.toLowerCase(),
+            ),
+          )) ...[
             PrismAccountCard(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
               child: ListTile(
-                leading: const PrismAccountIcon(AppGlyphs.compose),
+                selected: numberOf(ticket['id']) == _selectedId,
+                selectedTileColor: Theme.of(
+                  context,
+                ).colorScheme.surfaceContainerHighest,
                 title: Text('${ticket['subject'] ?? ''}'),
                 trailing: const GlyphIcon(AppGlyphs.chevronForward, size: 18),
                 subtitle: Text(
                   '${numberOf(ticket['status']) == 1 ? l.v2TicketClosed : l.v2TicketOpen} · ${panelDate(ticket['updated_at'] ?? ticket['created_at'])}',
                 ),
                 onTap: () async {
+                  if (MediaQuery.sizeOf(context).width >= 1100) {
+                    setState(() => _selectedId = numberOf(ticket['id']));
+                    return;
+                  }
                   await panelPush<void>(
                     context,
                     PanelTicketPage(
@@ -85,6 +118,46 @@ class PanelTicketsPage extends StatelessWidget {
             const SizedBox(height: 10),
           ],
         ],
+      );
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth < 900) return list;
+          return Padding(
+            padding: EdgeInsets.fromLTRB(
+              24,
+              context.sectionsTopPadding + 12,
+              24,
+              24,
+            ),
+            child: PrismAccountCard(
+              padding: EdgeInsets.zero,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(width: 320, child: list),
+                  const VerticalDivider(width: 1),
+                  Expanded(
+                    child: _selectedId == null
+                        ? Center(
+                            child: GlyphIcon(
+                              AppGlyphs.compose,
+                              size: 64,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                            ),
+                          )
+                        : PanelTicketPage(
+                            key: ValueKey(_selectedId),
+                            controller: controller,
+                            id: _selectedId!,
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       );
     },
   );
@@ -238,35 +311,65 @@ class _PanelDocumentsPageState extends State<PanelDocumentsPage> {
                     style: AppTextStyle.headline.of(context),
                   ),
                 ),
-              for (final doc in filtered.where(
-                (doc) => '${doc['category'] ?? ''}' == category,
-              )) ...[
-                PrismAccountCard(
-                  spectral: true,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 12,
-                  ),
-                  child: ListTile(
-                    leading: const PrismAccountIcon(AppGlyphs.profiles),
-                    trailing: const GlyphIcon(
-                      AppGlyphs.chevronForward,
-                      size: 18,
-                    ),
-                    title: Text('${doc['title'] ?? ''}'),
-                    subtitle: Text(panelDate(doc['updated_at'])),
-                    onTap: () => panelPush<void>(
-                      context,
-                      PanelDocumentPage(
-                        controller: widget.controller,
-                        id: numberOf(doc['id']),
-                        language: language,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-              ],
+              const Divider(),
+              const SizedBox(height: 16),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final columns = constraints.maxWidth >= 900
+                      ? 3
+                      : constraints.maxWidth >= 580
+                      ? 2
+                      : 1;
+                  final width =
+                      (constraints.maxWidth - (columns - 1) * 16) / columns;
+                  return Wrap(
+                    spacing: 16,
+                    runSpacing: 16,
+                    children: [
+                      for (final doc in filtered.where(
+                        (doc) => '${doc['category'] ?? ''}' == category,
+                      ))
+                        SizedBox(
+                          width: width,
+                          child: PrismAccountCard(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 18,
+                            ),
+                            child: ListTile(
+                              trailing: const GlyphIcon(
+                                AppGlyphs.chevronForward,
+                                size: 18,
+                              ),
+                              title: Text(
+                                '${doc['title'] ?? ''}',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyle.headline.of(
+                                  context,
+                                  emphasized: true,
+                                ),
+                              ),
+                              subtitle: Padding(
+                                padding: const EdgeInsets.only(top: 10),
+                                child: Text(panelDate(doc['updated_at'])),
+                              ),
+                              onTap: () => panelPush<void>(
+                                context,
+                                PanelDocumentPage(
+                                  controller: widget.controller,
+                                  id: numberOf(doc['id']),
+                                  language: language,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
+              const SizedBox(height: 24),
             ],
           ],
         );
@@ -292,6 +395,50 @@ class PanelDocumentPage extends StatelessWidget {
     load: () => controller.document(id, language),
     builder: (context, document, reload) {
       final html = panelDocumentHtml(document);
+      if (!Platform.isLinux) {
+        final scheme = Theme.of(context).colorScheme;
+        String css(Color value) =>
+            '#${value.toARGB32().toRadixString(16).padLeft(8, '0').substring(2)}';
+        final page = panelReaderPage(
+          html: html,
+          title: '${document['title'] ?? ''}',
+          metadata: [
+            document['category'],
+            panelDate(document['updated_at']),
+          ].whereType<String>().where((s) => s.isNotEmpty).join(' · '),
+          ink: css(scheme.onSurface),
+          surface: css(scheme.surfaceContainerLow),
+          muted: css(scheme.onSurfaceVariant),
+          accent: css(scheme.primary),
+          dark: scheme.brightness == Brightness.dark,
+        );
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            12,
+            context.sectionsTopPadding + 8,
+            12,
+            context.bottomInset + 12,
+          ),
+          child: PrismAccountCard(
+            padding: EdgeInsets.zero,
+            child: PanelHtmlWeb(
+              key: ValueKey(page),
+              html: page,
+              origin: controller.session?.domain ?? 'https://prismvpn.local/',
+              onLink: (uri) async {
+                await panelPush<void>(
+                  context,
+                  FnMarketView(
+                    baseUrl: uri.toString(),
+                    title: '${document['title'] ?? ''}',
+                    allowUrlParameters: true,
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+      }
       return PanelContent(
         children: [
           Text(

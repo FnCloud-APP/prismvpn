@@ -36,7 +36,7 @@ class _PanelStoreState extends State<PanelStore> {
     _plans = widget.controller.plans();
   });
   @override
-  Widget build(BuildContext context) => CommonScaffold(
+  Widget build(BuildContext context) => PrismAccountScaffold(
     title: context.appLocalizations.v2Store,
     primaryAction: IconButtonData(
       glyph: AppGlyphs.refresh,
@@ -129,12 +129,11 @@ class _PanelStoreState extends State<PanelStore> {
                             children: [
                               ChoiceChip(
                                 showCheckmark: false,
-                                selectedColor: const Color(
-                                  0xFF0085FF,
-                                ).withValues(alpha: .18),
+                                selectedColor:
+                                    context.colorScheme.primaryContainer,
                                 side: BorderSide(
                                   color: selected == period
-                                      ? const Color(0xFF0085FF)
+                                      ? context.colorScheme.primary
                                       : context.colorScheme.outlineVariant,
                                   width: selected == period ? 2 : 1.5,
                                 ),
@@ -151,7 +150,7 @@ class _PanelStoreState extends State<PanelStore> {
                                         .of(context)
                                         .copyWith(
                                           color: selected == period
-                                              ? const Color(0xFF0085FF)
+                                              ? context.colorScheme.primary
                                               : context.colorScheme.onSurface,
                                         ),
                                   ),
@@ -280,8 +279,7 @@ class _PlanCardState extends State<_PlanCard> {
   @override
   Widget build(BuildContext context) {
     final l = context.appLocalizations;
-    const blue = Color(0xFF0085FF);
-    final dark = context.colorScheme.brightness == Brightness.dark;
+    final blue = context.colorScheme.primary;
     final colors = widget.colors;
     final onCard = colors == null
         ? context.colorScheme.onSurface
@@ -314,15 +312,13 @@ class _PlanCardState extends State<_PlanCard> {
                     ),
               color: colors != null
                   ? null
-                  : dark
-                  ? context.colorScheme.surfaceContainer
-                  : const Color(0xFFF4F3FB),
+                  : context.colorScheme.surfaceContainerLow,
               shape: AppShape.xl.copyWith(
                 side: BorderSide(
                   color: widget.featured
                       ? blue
                       : context.colorScheme.outlineVariant,
-                  width: 2.5,
+                  width: 1.5,
                 ),
               ),
               shadows: [
@@ -408,13 +404,13 @@ class _PlanCardState extends State<_PlanCard> {
                 const SizedBox(height: 12),
                 FilledButton(
                   style: FilledButton.styleFrom(
-                    shape: AppShape.md,
+                    shape: AppShape.full,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     backgroundColor: colors == null
-                        ? const Color(0xFF7565EE)
+                        ? context.colorScheme.primary
                         : onCard,
                     foregroundColor: colors == null
-                        ? Colors.white
+                        ? context.colorScheme.onPrimary
                         : (onCard == Colors.white
                               ? const Color(0xFF171717)
                               : Colors.white),

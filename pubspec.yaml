@@ -13,6 +13,7 @@ hooks:
       build_assets: true
 
 dependencies:
+  html: ^0.15.7
   flutter_widget_from_html_core: ^0.17.0
   markdown: ^7.3.1
   flutter:

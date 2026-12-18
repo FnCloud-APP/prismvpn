@@ -40,6 +40,42 @@ void main() {
       'https://v.fnyun.us#/register?code=ABC',
     );
   });
+  test(
+    'fresh OSS without revision replaces an older cached endpoint',
+    () async {
+      final storage = _MemoryStorage(
+        jsonEncode({
+          'domain': ['http://64.90.6.56:6028'],
+          'revision': 1789099911848,
+        }),
+      );
+      final loader = OssPanelConfigLoader(
+        storage,
+        fetch: (_) async => jsonEncode({
+          'domain': ['http://149.88.87.49:6028'],
+          'api_path': 'api/v1',
+        }),
+      );
+      expect((await loader.load()).domains, ['http://149.88.87.49:6028']);
+      expect(PanelConfig.parse(storage.value!).domains, [
+        'http://149.88.87.49:6028',
+      ]);
+    },
+  );
+
+  test('unavailable OSS retains cached endpoint', () async {
+    final storage = _MemoryStorage(
+      jsonEncode({
+        'domain': ['https://panel.example'],
+      }),
+    );
+    final loader = OssPanelConfigLoader(
+      storage,
+      fetch: (_) async => throw Exception('offline'),
+    );
+    expect((await loader.load()).domains, ['https://panel.example']);
+  });
+
   test('Markdown with embedded HTML and explicit HTML render correctly', () {
     final markdown = panelDocumentHtml({
       'body': '# 标题\n\n**连接** <span>VPN</span>',
@@ -50,4 +86,15 @@ void main() {
     const html = '<h1>标题</h1><table><tr><td>内容</td></tr></table>';
     expect(panelDocumentHtml({'body': html, 'format': 'html'}), html);
   });
+}
+
+class _MemoryStorage implements PanelStorage {
+  _MemoryStorage(this.value);
+  String? value;
+  @override
+  Future<String?> read(String key) async => value;
+  @override
+  Future<void> write(String key, String? value) async {
+    this.value = value;
+  }
 }

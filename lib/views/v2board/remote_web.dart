@@ -85,13 +85,15 @@ class PanelHtmlWeb extends StatefulWidget {
     super.key,
     required this.html,
     required this.origin,
-    required this.handler,
-    required this.onMessage,
+    this.handler,
+    this.onMessage,
+    this.onLink,
   });
   final String html;
   final String origin;
-  final String handler;
-  final FutureOr<void> Function(Json) onMessage;
+  final String? handler;
+  final Future<void> Function(Uri)? onLink;
+  final FutureOr<void> Function(Json)? onMessage;
   @override
   State<PanelHtmlWeb> createState() => _PanelHtmlWebState();
 }
@@ -99,6 +101,7 @@ class PanelHtmlWeb extends StatefulWidget {
 class _PanelHtmlWebState extends State<PanelHtmlWeb> {
   WebViewEnvironment? _environment;
   bool _ready = false;
+  bool _readerLoaded = false;
   bool _error = false;
   @override
   void initState() {
@@ -149,7 +152,7 @@ class _PanelHtmlWebState extends State<PanelHtmlWeb> {
         baseUrl: WebUri(widget.origin),
       ),
       initialSettings: InAppWebViewSettings(
-        javaScriptEnabled: true,
+        javaScriptEnabled: widget.handler != null,
         transparentBackground: true,
         useShouldOverrideUrlLoading: true,
         javaScriptCanOpenWindowsAutomatically: false,
@@ -158,17 +161,49 @@ class _PanelHtmlWebState extends State<PanelHtmlWeb> {
         allowFileAccess: false,
         allowContentAccess: false,
       ),
-      onWebViewCreated: (controller) => controller.addJavaScriptHandler(
-        handlerName: widget.handler,
-        callback: (arguments) async {
-          if (arguments.isNotEmpty && arguments.first is Map) {
-            await widget.onMessage(objectOf(arguments.first));
+      onWebViewCreated: widget.handler == null
+          ? null
+          : (controller) => controller.addJavaScriptHandler(
+              handlerName: widget.handler!,
+              callback: (arguments) async {
+                if (arguments.isNotEmpty && arguments.first is Map) {
+                  await widget.onMessage?.call(objectOf(arguments.first));
+                }
+                return null;
+              },
+            ),
+      onLoadStop: (_, _) async {
+        _readerLoaded = true;
+      },
+      shouldOverrideUrlLoading: (_, action) async {
+        final uri = action.request.url;
+        if (widget.onLink != null &&
+            !_readerLoaded &&
+            action.isForMainFrame &&
+            action.navigationType != NavigationType.LINK_ACTIVATED &&
+            action.hasGesture != true) {
+          final initial = Uri.parse(widget.origin).normalizePath();
+          if (uri == null ||
+              uri.scheme == 'about' ||
+              uri.scheme == 'data' ||
+              ((uri.scheme == 'https' || uri.scheme == 'http') &&
+                  uri.origin == initial.origin &&
+                  (uri.path == initial.path ||
+                      (initial.path.isEmpty && uri.path == '/')))) {
+            return NavigationActionPolicy.ALLOW;
           }
-          return null;
-        },
-      ),
-      shouldOverrideUrlLoading: (_, action) async =>
-          NavigationActionPolicy.CANCEL,
+        }
+        if (widget.onLink != null &&
+            uri != null &&
+            uri.scheme == 'https' &&
+            uri.host.isNotEmpty &&
+            uri.userInfo.isEmpty &&
+            (action.navigationType == NavigationType.LINK_ACTIVATED ||
+                action.hasGesture == true)) {
+          await widget.onLink!(uri);
+        }
+        return NavigationActionPolicy.CANCEL;
+      },
       onPermissionRequest: (_, request) async => PermissionResponse(
         resources: request.resources,
         action: PermissionResponseAction.DENY,

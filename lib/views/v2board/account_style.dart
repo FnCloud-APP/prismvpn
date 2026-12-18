@@ -9,42 +9,22 @@ class PrismAccountScaffold extends StatelessWidget {
     required this.title,
     required this.body,
     this.primaryAction,
+    this.iconActions = const [],
   });
   final String title;
   final Widget body;
   final IconButtonData? primaryAction;
+  final List<IconButtonData> iconActions;
 
   @override
   Widget build(BuildContext context) {
     final base = Theme.of(context);
-    final dark = base.brightness == Brightness.dark;
-    final ink = dark ? const Color(0xFFF4F4F5) : const Color(0xFF171717);
-    final page = dark ? const Color(0xFF111112) : const Color(0xFFFCFCFC);
-    final surface = dark ? const Color(0xFF1A1A1C) : Colors.white;
-    final soft = dark ? const Color(0xFF232326) : const Color(0xFFF5F5F5);
-    final muted = dark ? const Color(0xFFA1A1A8) : const Color(0xFF737373);
-    final line = dark ? const Color(0xFF303034) : const Color(0xFFE8E8E8);
-    final scheme = base.colorScheme.copyWith(
-      primary: ink,
-      onPrimary: surface,
-      secondary: ink,
-      onSecondary: surface,
-      primaryContainer: soft,
-      onPrimaryContainer: ink,
-      secondaryContainer: soft,
-      onSecondaryContainer: ink,
-      surface: page,
-      onSurface: ink,
-      onSurfaceVariant: muted,
-      surfaceContainerLowest: surface,
-      surfaceContainerLow: surface,
-      surfaceContainer: soft,
-      surfaceContainerHigh: soft,
-      surfaceContainerHighest: soft,
-      outline: line,
-      outlineVariant: line,
-      error: dark ? const Color(0xFFE69A9A) : const Color(0xFFB74B4B),
-    );
+    final scheme = base.colorScheme;
+    final ink = scheme.onSurface;
+    final page = scheme.surface;
+    final soft = scheme.surfaceContainerHighest;
+    final muted = scheme.onSurfaceVariant;
+    final line = scheme.outlineVariant;
     final theme = base.copyWith(
       colorScheme: scheme,
       scaffoldBackgroundColor: page,
@@ -53,10 +33,13 @@ class PrismAccountScaffold extends StatelessWidget {
       filledButtonTheme: FilledButtonThemeData(
         style: (base.filledButtonTheme.style ?? const ButtonStyle()).copyWith(
           backgroundColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.disabled) ? soft : ink,
+            (states) =>
+                states.contains(WidgetState.disabled) ? soft : scheme.primary,
           ),
           foregroundColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.disabled) ? muted : surface,
+            (states) => states.contains(WidgetState.disabled)
+                ? muted
+                : scheme.onPrimary,
           ),
           minimumSize: const WidgetStatePropertyAll(Size(0, 46)),
           shape: const WidgetStatePropertyAll(AppShape.full),
@@ -98,6 +81,7 @@ class PrismAccountScaffold extends StatelessWidget {
       child: CommonScaffold(
         title: title,
         primaryAction: primaryAction,
+        iconActions: iconActions,
         backgroundColor: page,
         body: DefaultTextStyle.merge(
           style: AppTextStyle.body.of(context).copyWith(color: ink),
@@ -121,56 +105,26 @@ class PrismAccountCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final surface = dark ? const Color(0xFF1A1A1C) : Colors.white;
-    final line = dark ? const Color(0xFF303034) : const Color(0xFFE8E8E8);
-    return Container(
-      decoration: ShapeDecoration(
-        shape: AppShape.xl,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: spectral
-              ? [
-                  const Color(0xFFAE97E3).withValues(alpha: .48),
-                  const Color(0xFF79B9E1).withValues(alpha: .2),
-                  line,
-                  const Color(0xFFEBA4C1).withValues(alpha: .32),
-                  const Color(0xFFEBCF99).withValues(alpha: .48),
-                ]
-              : [line, line],
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      shape: AppShape.xl.copyWith(
+        side: BorderSide(
+          color: spectral
+              ? Color.alphaBlend(
+                  scheme.primary.withValues(alpha: .16),
+                  scheme.outlineVariant,
+                )
+              : scheme.outlineVariant,
         ),
-        shadows: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: dark ? .08 : .025),
-            blurRadius: 28,
-            offset: const Offset(0, 8),
-          ),
-        ],
       ),
-      padding: const EdgeInsets.all(1),
-      child: Container(
-        decoration: ShapeDecoration(
-          shape: AppShape.all(AppCorner.xl - 1),
-          gradient: LinearGradient(
-            begin: Alignment.topRight,
-            end: Alignment.bottomLeft,
-            colors: [
-              Color.alphaBlend(
-                const Color(0xFF79B9E1).withValues(alpha: .07),
-                surface,
-              ),
-              surface,
-              Color.alphaBlend(
-                const Color(0xFFEBA4C1).withValues(alpha: .05),
-                surface,
-              ),
-            ],
-          ),
-        ),
-        padding: padding,
-        child: child,
-      ),
+      color: spectral
+          ? Color.alphaBlend(
+              scheme.primary.withValues(alpha: .035),
+              scheme.surfaceContainerLow,
+            )
+          : scheme.surfaceContainerLow,
+      clipBehavior: Clip.antiAlias,
+      child: Padding(padding: padding, child: child),
     );
   }
 }
@@ -183,20 +137,17 @@ class PrismAccountIcon extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: 48,
     height: 48,
-    decoration: const ShapeDecoration(
+    decoration: ShapeDecoration(
       shape: AppShape.md,
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          Color(0x30AE97E3),
-          Color(0x3079B9E1),
-          Color(0x248DCEB5),
-          Color(0x30EBA4C1),
-        ],
+      color: Theme.of(context).colorScheme.primaryContainer,
+    ),
+    child: Center(
+      child: GlyphIcon(
+        glyph,
+        size: 23,
+        color: Theme.of(context).colorScheme.onPrimaryContainer,
       ),
     ),
-    child: Center(child: GlyphIcon(glyph, size: 23)),
   );
 }
 
@@ -209,7 +160,7 @@ class PrismAccountMetrics extends StatelessWidget {
     builder: (context, constraints) {
       final capacity = constraints.maxWidth >= 780
           ? 4
-          : constraints.maxWidth >= 480
+          : constraints.maxWidth >= 330
           ? 2
           : 1;
       final columns = capacity.clamp(1, values.length.clamp(1, 4));
@@ -227,19 +178,29 @@ class PrismAccountMetrics extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    PrismAccountIcon(item.glyph),
-                    const SizedBox(height: 16),
-                    Text(
-                      item.label,
-                      style: AppTextStyle.footnote
-                          .of(context)
-                          .copyWith(
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onSurfaceVariant,
+                    Row(
+                      children: [
+                        GlyphIcon(
+                          item.glyph,
+                          size: 19,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            item.label,
+                            style: AppTextStyle.footnote
+                                .of(context)
+                                .copyWith(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                ),
                           ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 14),
                     Text(
                       item.value,
                       style: AppTextStyle.title2.of(context, emphasized: true),

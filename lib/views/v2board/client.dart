@@ -328,10 +328,6 @@ class PanelAccountView extends StatelessWidget {
         ),
         busy: state._busy,
         error: state._error,
-        captchaEndpoint:
-            controller.config?.uiEnabled('cap_captcha', fallback: true) == true
-            ? controller.config?.link('cap_api_endpoint') ?? ''
-            : null,
         onLogin: (email, password) => state._run(() async {
           await controller.login(email, password);
           await controller.refresh();
@@ -355,14 +351,12 @@ class PanelLoginView extends StatefulWidget {
   final bool busy;
   final Object? error;
   final Future<void> Function(String, String) onLogin;
-  final String? captchaEndpoint;
   const PanelLoginView({
     super.key,
     required this.busy,
     this.error,
     required this.onLogin,
     this.publicApi,
-    this.captchaEndpoint,
   });
   @override
   State<PanelLoginView> createState() => _PanelLoginViewState();
@@ -372,9 +366,6 @@ class _PanelLoginViewState extends State<PanelLoginView> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _form = GlobalKey<FormState>();
-  String? _captchaToken;
-  bool _captchaMissing = false;
-  int _captchaAttempt = 0;
   @override
   void dispose() {
     _email.dispose();
@@ -384,20 +375,7 @@ class _PanelLoginViewState extends State<PanelLoginView> {
 
   Future<void> _submit() async {
     if (widget.busy || !_form.currentState!.validate()) return;
-    if (widget.captchaEndpoint != null && (_captchaToken?.isNotEmpty != true)) {
-      setState(() => _captchaMissing = true);
-      return;
-    }
-    try {
-      await widget.onLogin(_email.text.trim(), _password.text);
-    } finally {
-      if (mounted) {
-        setState(() {
-          _captchaToken = null;
-          _captchaAttempt++;
-        });
-      }
-    }
+    await widget.onLogin(_email.text.trim(), _password.text);
   }
 
   Future<void> _auth(bool register) async {
@@ -475,26 +453,6 @@ class _PanelLoginViewState extends State<PanelLoginView> {
                     validator: (value) =>
                         value != null && value.isNotEmpty ? null : l.password,
                   ),
-                  if (widget.captchaEndpoint != null) ...[
-                    const SizedBox(height: 16),
-                    PanelCaptcha(
-                      key: ValueKey(_captchaAttempt),
-                      endpoint: widget.captchaEndpoint!,
-                      onToken: (token) {
-                        if (mounted) {
-                          setState(() {
-                            _captchaToken = token;
-                            _captchaMissing = false;
-                          });
-                        }
-                      },
-                    ),
-                    if (_captchaMissing)
-                      Text(
-                        l.v2CaptchaRequired,
-                        style: TextStyle(color: context.colorScheme.error),
-                      ),
-                  ],
                   const SizedBox(height: 24),
                   FilledButton(
                     onPressed: widget.busy ? null : _submit,
