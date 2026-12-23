@@ -275,6 +275,9 @@ class CoreController {
     return _interface.updateExternalProvider(providerName);
   }
 
+  Future<({int port, bool tun})> listenerStatus() =>
+      _interface.listenerStatus();
+
   Future<bool> startListener() async {
     return _interface.startListener();
   }

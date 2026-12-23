@@ -1132,6 +1132,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "pressKeyboard": MessageLookupByLibrary.simpleMessage("キーの組み合わせを押してください"),
     "preview": MessageLookupByLibrary.simpleMessage("プレビュー"),
     "previousMatch": MessageLookupByLibrary.simpleMessage("前の一致"),
+    "prismListenerFailed": MessageLookupByLibrary.simpleMessage(
+      "リスナーまたはトンネルを起動できません。ポートと権限を確認してください。",
+    ),
+    "prismListenerOnly": MessageLookupByLibrary.simpleMessage(
+      "ローカル接続のみです。詳細設定でネットワークの制御を有効にしてください。",
+    ),
+    "prismPreviewOnly": MessageLookupByLibrary.simpleMessage(
+      "プレビュー専用です。接続するには通常版を開いてください。",
+    ),
+    "prismProxyFailed": MessageLookupByLibrary.simpleMessage(
+      "システムプロキシの設定に失敗しました。ネットワーク権限を確認してください。",
+    ),
     "privateKey": MessageLookupByLibrary.simpleMessage("秘密鍵"),
     "privateKeyPassphrase": MessageLookupByLibrary.simpleMessage("秘密鍵のパスフレーズ"),
     "process": MessageLookupByLibrary.simpleMessage("プロセス"),

@@ -134,23 +134,26 @@ class _PanelAuthFormState extends State<PanelAuthForm> {
     final l = context.appLocalizations;
     final title = widget.register ? l.v2CreateAccount : l.v2ForgotPassword;
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
       body: SafeArea(
         child: PrismAuthSurface(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 40),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
+              constraints: const BoxConstraints(maxWidth: 400),
               child: Form(
                 key: form,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Align(
+                    Align(
                       alignment: Alignment.centerLeft,
-                      child: PrismAuthMark(),
+                      child: OutlinedButton.icon(
+                        onPressed: () => Navigator.of(context).maybePop(),
+                        icon: const Icon(Icons.arrow_back, size: 16),
+                        label: Text(l.back),
+                      ),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 16),
                     Text(
                       title,
                       style: AppTextStyle.largeTitle.of(
@@ -179,13 +182,23 @@ class _PanelAuthFormState extends State<PanelAuthForm> {
                         enabled: !busy,
                         keyboardType: TextInputType.emailAddress,
                         autocorrect: false,
-                        decoration: InputDecoration(labelText: l.v2Email),
+                        decoration: InputDecoration(
+                          labelText: l.v2Email,
+                          prefixIcon: const Icon(
+                            Icons.mail_outline_rounded,
+                            size: 18,
+                          ),
+                        ),
                         validator: (_) => validEmail ? null : l.v2Email,
                       ),
                       const SizedBox(height: 16),
                       SecretTextFormField(
                         controller: password,
                         decoration: InputDecoration(
+                          prefixIcon: const Icon(
+                            Icons.lock_outline_rounded,
+                            size: 18,
+                          ),
                           labelText: l.password,
                           helperText: widget.register ? l.v2PasswordRule : null,
                         ),
@@ -201,6 +214,10 @@ class _PanelAuthFormState extends State<PanelAuthForm> {
                       SecretTextFormField(
                         controller: confirm,
                         decoration: InputDecoration(
+                          prefixIcon: const Icon(
+                            Icons.lock_outline_rounded,
+                            size: 18,
+                          ),
                           labelText: l.v2ConfirmPassword,
                         ),
                         validator: (v) =>

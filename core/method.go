@@ -182,6 +182,7 @@ var methodHandlers = map[CoreMethod]methodHandler{
 	getIsInitMethod:                withoutArguments(handleGetIsInit),
 	forceGcMethod:                  acknowledged(handleForceGC),
 	shutdownMethod:                 withoutArguments(handleShutdown),
+	listenerStatusMethod:           withoutArguments(handleListenerStatus),
 	startListenerMethod:            withoutArguments(handleStartListener),
 	stopListenerMethod:             withoutArguments(handleStopListener),
 	getMemoryStatsMethod:           withoutArguments(handleGetMemoryStats),

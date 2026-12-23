@@ -1,3 +1,4 @@
+import 'account_style.dart';
 import 'benefits.dart';
 import 'remote_content.dart';
 import 'package:fl_clash/common/common.dart';
@@ -105,10 +106,10 @@ class _PrismAccountPageState extends State<PrismAccountPage> {
     String? value,
     bool destructive = false,
   }) => ListTile(
-    contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
     leading: Container(
-      width: 40,
-      height: 40,
+      width: 34,
+      height: 34,
       decoration: ShapeDecoration(
         color: accent.withValues(alpha: .12),
         shape: AppShape.sm,
@@ -117,7 +118,7 @@ class _PrismAccountPageState extends State<PrismAccountPage> {
     ),
     title: Text(
       title,
-      style: AppTextStyle.body
+      style: AppTextStyle.subheadline
           .of(context, emphasized: true)
           .copyWith(color: destructive ? context.colorScheme.error : null),
     ),
@@ -155,19 +156,40 @@ class _PrismAccountPageState extends State<PrismAccountPage> {
           ],
         ),
       ),
-      CommonCard(
-        child: Column(
-          children: [
-            for (var i = 0; i < rows.length; i++) ...[
-              if (i > 0)
-                const Padding(
-                  padding: EdgeInsets.only(left: 72, right: 18),
-                  child: Divider(height: 1),
-                ),
-              rows[i],
-            ],
-          ],
-        ),
+      LayoutBuilder(
+        builder: (context, room) {
+          if (room.maxWidth >= MediaQuery.textScalerOf(context).scale(600)) {
+            return Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                for (final row in rows)
+                  SizedBox(
+                    width: (room.maxWidth - 12) / 2,
+                    child: PrismAccountCard(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: row,
+                    ),
+                  ),
+              ],
+            );
+          }
+          return PrismAccountCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (var i = 0; i < rows.length; i++) ...[
+                  if (i > 0)
+                    const Padding(
+                      padding: EdgeInsets.only(left: 72, right: 18),
+                      child: Divider(height: 1),
+                    ),
+                  rows[i],
+                ],
+              ],
+            ),
+          );
+        },
       ),
     ],
   );
@@ -191,12 +213,12 @@ class _PrismAccountPageState extends State<PrismAccountPage> {
             sub.expiresAt! * 1000,
           ).toLocal().toString().split(' ').first
         : l.v2Unlimited;
-    const blue = Color(0xFF3B82F6);
-    const purple = Color(0xFF8B5CF6);
+    final blue = context.colorScheme.primary;
+    final purple = context.colorScheme.secondary;
     final ratio = sub != null && sub.total > 0
         ? (sub.used / sub.total).clamp(0.0, 1.0)
         : 0.0;
-    return CommonScaffold(
+    return PrismAccountScaffold(
       title: l.v2My,
       primaryAction: IconButtonData(
         glyph: AppGlyphs.refresh,
@@ -213,27 +235,94 @@ class _PrismAccountPageState extends State<PrismAccountPage> {
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 660),
-          child: ListView(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              context.sectionsTopPadding,
-              16,
-              24 + context.bottomInset,
-            ),
-            children: [
-              CommonCard(
+          constraints: const BoxConstraints(maxWidth: 1140),
+          child: LayoutBuilder(
+            builder: (context, room) {
+              final wide = room.maxWidth >= 880;
+              final planDetails = <Widget>[
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 12,
+                  runSpacing: 8,
+                  children: [
+                    Text(
+                      sub?.planName.isNotEmpty == true
+                          ? sub!.planName
+                          : l.v2NoPlan,
+                      style: AppTextStyle.headline
+                          .of(context)
+                          .copyWith(color: blue),
+                    ),
+                    Text(
+                      '${l.v2Expiry}: $expiry',
+                      style: AppTextStyle.footnote
+                          .of(context)
+                          .copyWith(
+                            color: sub?.expired == true
+                                ? context.colorScheme.error
+                                : context.colorScheme.onSurfaceVariant,
+                          ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    Text(l.v2Usage, style: AppTextStyle.footnote.of(context)),
+                    Text(
+                      sub == null
+                          ? '—'
+                          : '${(sub.used / 1073741824).toStringAsFixed(2)} / ${(sub.total / 1073741824).toStringAsFixed(2)} GB',
+                      style: AppTextStyle.footnote.of(
+                        context,
+                        emphasized: true,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                LinearProgressIndicator(
+                  value: ratio,
+                  minHeight: 7,
+                  color: sub?.usable == false
+                      ? context.colorScheme.error
+                      : blue,
+                ),
+              ];
+              final checkin = PanelCheckinCard(
+                controller: controller,
+                key: ValueKey(controller.session),
+              );
+              final profile = PrismAccountCard(
                 padding: const EdgeInsets.all(20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    SizedBox(
+                      height: 84,
+                      child: CustomPaint(
+                        painter: _AccountWaves(blue),
+                        child: Align(
+                          alignment: Alignment.bottomLeft,
+                          child: CircleAvatar(
+                            backgroundColor: blue,
+                            foregroundColor: context.colorScheme.onPrimary,
+                            radius: 23,
+                            child: Text(
+                              email.isEmpty
+                                  ? 'P'
+                                  : email.characters.first.toUpperCase(),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
                     Row(
                       children: [
-                        const GlyphIcon(
-                          AppGlyphs.account,
-                          color: blue,
-                          size: 24,
-                        ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
@@ -255,60 +344,7 @@ class _PrismAccountPageState extends State<PrismAccountPage> {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      spacing: 12,
-                      runSpacing: 8,
-                      children: [
-                        Text(
-                          sub?.planName.isNotEmpty == true
-                              ? sub!.planName
-                              : l.v2NoPlan,
-                          style: AppTextStyle.headline
-                              .of(context)
-                              .copyWith(color: blue),
-                        ),
-                        Text(
-                          '${l.v2Expiry}: $expiry',
-                          style: AppTextStyle.footnote
-                              .of(context)
-                              .copyWith(
-                                color: sub?.expired == true
-                                    ? context.colorScheme.error
-                                    : context.colorScheme.onSurfaceVariant,
-                              ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      spacing: 8,
-                      runSpacing: 6,
-                      children: [
-                        Text(
-                          l.v2Usage,
-                          style: AppTextStyle.footnote.of(context),
-                        ),
-                        Text(
-                          sub == null
-                              ? '—'
-                              : '${(sub.used / 1073741824).toStringAsFixed(2)} / ${(sub.total / 1073741824).toStringAsFixed(2)} GB',
-                          style: AppTextStyle.footnote.of(
-                            context,
-                            emphasized: true,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    LinearProgressIndicator(
-                      value: ratio,
-                      minHeight: 7,
-                      color: sub?.usable == false
-                          ? context.colorScheme.error
-                          : blue,
-                    ),
+                    if (!wide) ...planDetails,
                     const SizedBox(height: 18),
                     FilledButton.icon(
                       onPressed: widget.busy
@@ -319,181 +355,259 @@ class _PrismAccountPageState extends State<PrismAccountPage> {
                     ),
                   ],
                 ),
-              ),
-              FutureBuilder<Json>(
-                future: _info,
-                builder: (context, snapshot) =>
-                    _group(l.account, AppGlyphs.account, [
-                      _row(
-                        l.v2Balance,
-                        AppGlyphs.resources,
-                        blue,
-                        () => _push(PanelWalletPage(controller: controller)),
-                        value: snapshot.data?['balance'] == null
-                            ? '—'
-                            : panelMoney(numberOf(snapshot.data!['balance'])),
-                      ),
-                      _row(
-                        l.v2Invite,
-                        AppGlyphs.account,
-                        const Color(0xFF14B8A6),
-                        () => _push(PanelInvitePage(controller: controller)),
-                      ),
-                      _row(
-                        '福利与套餐管理',
-                        AppGlyphs.account,
-                        const Color(0xFF14B8A6),
-                        () => _push(PanelBenefitsPage(controller: controller)),
-                      ),
-                      _row(
-                        l.v2Orders,
-                        AppGlyphs.profiles,
-                        const Color(0xFFF59E0B),
-                        () => _push(PanelOrders(controller: controller)),
-                      ),
-                      if (controller.config?.uiEnabled('go_traffic') ?? true)
+              );
+              final services = <Widget>[
+                FutureBuilder<Json>(
+                  future: _info,
+                  builder: (context, snapshot) =>
+                      _group(l.account, AppGlyphs.account, [
                         _row(
-                          l.trafficUsage,
-                          AppGlyphs.connections,
-                          const Color(0xFF06B6D4),
-                          () => _push(PanelTrafficPage(controller: controller)),
-                        ),
-                      if (controller.config?.uiEnabled('go_gift_card') ?? true)
-                        _row(
-                          l.v2Gift,
+                          l.v2Balance,
                           AppGlyphs.resources,
-                          const Color(0xFFEC4899),
-                          _gift,
+                          blue,
+                          () => _push(PanelWalletPage(controller: controller)),
+                          value: snapshot.data?['balance'] == null
+                              ? '—'
+                              : panelMoney(numberOf(snapshot.data!['balance'])),
                         ),
-                      _row(
-                        l.v2Sync,
-                        AppGlyphs.sync,
-                        blue,
-                        () => widget.run(controller.sync),
+                        _row(
+                          l.v2Invite,
+                          AppGlyphs.account,
+                          blue,
+                          () => _push(PanelInvitePage(controller: controller)),
+                        ),
+                        _row(
+                          '福利与套餐管理',
+                          AppGlyphs.account,
+                          blue,
+                          () =>
+                              _push(PanelBenefitsPage(controller: controller)),
+                        ),
+                        _row(
+                          l.v2Orders,
+                          AppGlyphs.profiles,
+                          blue,
+                          () => _push(PanelOrders(controller: controller)),
+                        ),
+                        if (controller.config?.uiEnabled('go_traffic') ?? true)
+                          _row(
+                            l.trafficUsage,
+                            AppGlyphs.connections,
+                            blue,
+                            () =>
+                                _push(PanelTrafficPage(controller: controller)),
+                          ),
+                        if (controller.config?.uiEnabled('go_gift_card') ??
+                            true)
+                          _row(l.v2Gift, AppGlyphs.resources, blue, _gift),
+                        _row(
+                          l.v2Sync,
+                          AppGlyphs.sync,
+                          blue,
+                          () => widget.run(controller.sync),
+                        ),
+                      ]),
+                ),
+                _group(l.v2Support, AppGlyphs.info, [
+                  _row(
+                    l.v2Docs,
+                    AppGlyphs.profiles,
+                    blue,
+                    () => _push(PanelDocumentsPage(controller: controller)),
+                  ),
+                  _row(
+                    l.v2Tickets,
+                    AppGlyphs.compose,
+                    purple,
+                    () => _push(PanelTicketsPage(controller: controller)),
+                  ),
+                  if (controller.config?.uiEnabled('go_crisp') ?? true)
+                    _row(
+                      l.v2Contact,
+                      AppGlyphs.account,
+                      blue,
+                      () => _push(PanelSupportPage(controller: controller)),
+                    ),
+                ]),
+                _group(l.v2Official, AppGlyphs.verified, [
+                  if (controller.config?.update['more_conf'] is Map)
+                    _row(
+                      l.v2Ecosystem,
+                      AppGlyphs.resources,
+                      blue,
+                      () => _push(PanelEcosystemPage(controller: controller)),
+                    ),
+                  if (controller.config?.uiEnabled('go_website') ?? true)
+                    _row(
+                      l.v2Website,
+                      AppGlyphs.link,
+                      blue,
+                      () => _open(
+                        controller.config?.link('invite_url') ?? clientWebsite,
                       ),
-                    ]),
-              ),
-              _group(l.v2Support, AppGlyphs.info, [
-                _row(
-                  l.v2Docs,
-                  AppGlyphs.profiles,
-                  const Color(0xFF6366F1),
-                  () => _push(PanelDocumentsPage(controller: controller)),
-                ),
-                _row(
-                  l.v2Tickets,
-                  AppGlyphs.compose,
-                  purple,
-                  () => _push(PanelTicketsPage(controller: controller)),
-                ),
-                if (controller.config?.uiEnabled('go_crisp') ?? true)
-                  _row(
-                    l.v2Contact,
-                    AppGlyphs.account,
-                    const Color(0xFF22C55E),
-                    () => _push(PanelSupportPage(controller: controller)),
-                  ),
-              ]),
-              _group(l.v2Official, AppGlyphs.verified, [
-                if (controller.config?.update['more_conf'] is Map)
-                  _row(
-                    l.v2Ecosystem,
-                    AppGlyphs.resources,
-                    blue,
-                    () => _push(PanelEcosystemPage(controller: controller)),
-                  ),
-                if (controller.config?.uiEnabled('go_website') ?? true)
-                  _row(
-                    l.v2Website,
-                    AppGlyphs.link,
-                    blue,
-                    () => _open(
-                      controller.config?.link('invite_url') ?? clientWebsite,
                     ),
-                  ),
-                if (controller.config?.update['client_url']
-                    case final String url when url.isNotEmpty)
-                  _row(
-                    l.download,
-                    AppGlyphs.arrowDown,
-                    const Color(0xFF10B981),
-                    () => _open(url),
-                  ),
-                if (controller.config?.uiEnabled('go_group') ?? true)
-                  if (controller.config?.update['group_url']
+                  if (controller.config?.update['client_url']
                       case final String url when url.isNotEmpty)
-                    _row(l.v2Group, AppGlyphs.link, blue, () => _open(url)),
-                _row(
-                  l.about,
-                  AppGlyphs.info,
-                  purple,
-                  () => showAboutDialog(
-                    context: context,
-                    applicationName: clientName,
-                    applicationIcon: Image.asset(
-                      'assets/images/icon.png',
-                      width: 48,
-                      height: 48,
+                    _row(
+                      l.download,
+                      AppGlyphs.arrowDown,
+                      blue,
+                      () => _open(url),
+                    ),
+                  if (controller.config?.uiEnabled('go_group') ?? true)
+                    if (controller.config?.update['group_url']
+                        case final String url when url.isNotEmpty)
+                      _row(l.v2Group, AppGlyphs.link, blue, () => _open(url)),
+                  _row(
+                    l.about,
+                    AppGlyphs.info,
+                    purple,
+                    () => showAboutDialog(
+                      context: context,
+                      applicationName: clientName,
+                      applicationIcon: Image.asset(
+                        'assets/images/icon.png',
+                        width: 48,
+                        height: 48,
+                      ),
                     ),
                   ),
-                ),
-                _row(
-                  l.tools,
-                  AppGlyphs.tools,
-                  const Color(0xFF64748B),
-                  () => _push(const ToolsView()),
-                ),
-              ]),
-              _group(l.v2Manage, AppGlyphs.lock, [
-                _row(
-                  l.v2ChangePassword,
-                  AppGlyphs.lock,
-                  blue,
-                  () => _push(panelPasswordForm(context, controller)),
-                ),
-                _row(
-                  l.v2Logout,
-                  AppGlyphs.arrowBack,
-                  const Color(0xFFEF4444),
-                  _logout,
-                  destructive: true,
-                ),
-              ]),
-              const SizedBox(height: 16),
-              if (widget.error != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 16),
-                  child: Text(
-                    panelError(context, widget.error!),
-                    style: TextStyle(color: context.colorScheme.error),
+                  _row(
+                    l.tools,
+                    AppGlyphs.tools,
+                    blue,
+                    () => _push(const ToolsView()),
+                  ),
+                ]),
+                _group(l.v2Manage, AppGlyphs.lock, [
+                  _row(
+                    l.v2ChangePassword,
+                    AppGlyphs.lock,
+                    blue,
+                    () => _push(panelPasswordForm(context, controller)),
+                  ),
+                  _row(
+                    l.v2Logout,
+                    AppGlyphs.arrowBack,
+                    const Color(0xFFEF4444),
+                    _logout,
+                    destructive: true,
+                  ),
+                ]),
+                const SizedBox(height: 16),
+                if (widget.error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: Text(
+                      panelError(context, widget.error!),
+                      style: TextStyle(color: context.colorScheme.error),
+                    ),
+                  ),
+                const SizedBox(height: 28),
+                Center(
+                  child: Image.asset(
+                    'assets/images/icon.png',
+                    width: 48,
+                    height: 48,
                   ),
                 ),
-              const SizedBox(height: 28),
-              Center(
-                child: Image.asset(
-                  'assets/images/icon.png',
-                  width: 48,
-                  height: 48,
+                const SizedBox(height: 12),
+                Text(
+                  clientName,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyle.headline.of(context),
                 ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                clientName,
-                textAlign: TextAlign.center,
-                style: AppTextStyle.headline.of(context),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                l.v2SecureTagline,
-                textAlign: TextAlign.center,
-                style: AppTextStyle.footnote
-                    .of(context)
-                    .copyWith(color: context.colorScheme.onSurfaceVariant),
-              ),
-            ],
+                const SizedBox(height: 10),
+                Text(
+                  l.v2SecureTagline,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyle.footnote
+                      .of(context)
+                      .copyWith(color: context.colorScheme.onSurfaceVariant),
+                ),
+              ];
+
+              return ListView(
+                padding: EdgeInsets.fromLTRB(
+                  18,
+                  context.sectionsTopPadding,
+                  18,
+                  24 + context.bottomInset,
+                ),
+                children: wide
+                    ? [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 22,
+                          children: [
+                            SizedBox(
+                              width: 340,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [profile],
+                              ),
+                            ),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  PrismAccountCard(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: planDetails,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  checkin,
+                                  ...services,
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ]
+                    : [
+                        profile,
+                        const SizedBox(height: 14),
+                        checkin,
+                        ...services,
+                      ],
+              );
+            },
           ),
         ),
       ),
     );
   }
+}
+
+class _AccountWaves extends CustomPainter {
+  const _AccountWaves(this.color);
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    canvas.clipRRect(
+      RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(14)),
+    );
+    canvas.drawColor(color.withValues(alpha: .055), BlendMode.srcOver);
+    final paint = Paint()
+      ..color = color.withValues(alpha: .27)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .7;
+    for (int i = 0; i < 44; i++) {
+      final y = i * 1.35;
+      canvas.drawPath(
+        Path()
+          ..moveTo(0, 34 + y)
+          ..cubicTo(.33 * w, 80 - y, .43 * w, -62 + 2 * y, .72 * w, 44 + y)
+          ..quadraticBezierTo(.86 * w, 85 - y, w, 32 + y),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_AccountWaves old) => color != old.color;
 }

@@ -136,6 +136,21 @@ void main() {
               .decoration
           as ShapeDecoration;
 
+  testWidgets('a single desktop policy group uses both node columns', (
+    tester,
+  ) async {
+    await pumpList(
+      tester,
+      viewMode: ViewMode.desktop,
+      groups: [_group('G0', 8)],
+    );
+    final first = tester.getRect(find.byKey(const ValueKey('G0.G0-0')).first);
+    final second = tester.getRect(find.byKey(const ValueKey('G0.G0-1')).first);
+    expect(first.top, second.top);
+    expect(second.left, greaterThan(first.right));
+    expect(second.right, greaterThan(800));
+  });
+
   testWidgets('scroll to selected lands the row under the pinned header', (
     tester,
   ) async {

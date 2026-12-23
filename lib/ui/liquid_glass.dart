@@ -60,11 +60,18 @@ class LiquidGlassScope extends InheritedWidget {
     super.key,
     required this.enabled,
     this.quality = LiquidGlassQuality.ultra,
+    this.dockEnabled,
     required super.child,
   });
 
   final bool enabled;
   final LiquidGlassQuality quality;
+  final bool? dockEnabled;
+
+  static bool dockOf(BuildContext context) {
+    final scope = _of(context);
+    return scope?.dockEnabled ?? scope?.enabled ?? false;
+  }
 
   static bool of(BuildContext context) => _of(context)?.enabled ?? false;
 
@@ -76,7 +83,9 @@ class LiquidGlassScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(LiquidGlassScope oldWidget) =>
-      enabled != oldWidget.enabled || quality != oldWidget.quality;
+      enabled != oldWidget.enabled ||
+      dockEnabled != oldWidget.dockEnabled ||
+      quality != oldWidget.quality;
 }
 
 /// Keeps the panes below on one level, as iOS's GlassEffectContainer does.

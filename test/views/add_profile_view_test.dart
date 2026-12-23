@@ -6,6 +6,8 @@ import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/profiles/add.dart';
+import 'package:fl_clash/views/dashboard/dashboard.dart';
+import 'package:fl_clash/providers/config.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -82,7 +84,60 @@ Future<void> _openMenu(WidgetTester tester, ProviderContainer container) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> pumpFrames(WidgetTester tester) async {
+  for (var frame = 0; frame < 12; frame++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 void main() {
+  for (final existing in [false, true]) {
+    testWidgets(
+      'dashboard opens the import menu and submits a link (existing=$existing)',
+      (tester) async {
+        final action = _RecordingProfilesAction();
+        final profile = Profile.normal();
+        final container = _containerFor(
+          tester,
+          profilesAction: action,
+          profiles: [if (existing) profile],
+        );
+        const phone = Size(366, 675);
+        tester.view.physicalSize = phone;
+        container.read(viewSizeProvider.notifier).value = phone;
+        if (existing) {
+          container.read(currentProfileIdProvider.notifier).value = profile.id;
+        }
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const TestApp(child: DashboardView()),
+          ),
+        );
+        await tester.pump();
+        final l = currentAppLocalizations;
+        if (existing) {
+          await tester.tap(find.byTooltip(l.advancedConfig));
+          await tester.pump();
+        }
+        await tester.tap(find.text(l.addProfile));
+        await pumpFrames(tester);
+        for (final label in [l.qrcode, l.file, l.link, l.customProfile]) {
+          expect(find.text(label), findsOneWidget);
+        }
+        await tester.tap(find.text(l.link));
+        await pumpFrames(tester);
+        await tester.enterText(_field(l.link), 'https://example.com/prism');
+        await tester.pump();
+        await tester.tap(find.byTooltip(l.submit));
+        await pumpFrames(tester);
+        expect(action.singles, ['https://example.com/prism']);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(const Duration(seconds: 5));
+      },
+    );
+  }
+
   testWidgets('offers the QR code, file, link, and custom entries', (
     tester,
   ) async {

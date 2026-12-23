@@ -6,6 +6,7 @@ import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/ui.dart';
+import 'package:fl_clash/ui/prism_heading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,7 +20,9 @@ class ServiceTestView extends ConsumerStatefulWidget {
 class _ServiceTestViewState extends ConsumerState<ServiceTestView> {
   @override
   Widget build(BuildContext context) {
-    final connected = ref.watch(isStartProvider);
+    final connected = ref.watch(
+      connectionPhaseProvider.select((phase) => phase.active),
+    );
     final state = ref.watch(serviceStatusProvider);
     final busy = ServiceTarget.values.any(state.isLoading);
     final results = {
@@ -37,6 +40,8 @@ class _ServiceTestViewState extends ConsumerState<ServiceTestView> {
     final strings = context.appLocalizations;
     return CommonScaffold(
       title: strings.v2Test,
+      titleWidget: PrismHeading(strings.v2Test, AppGlyphs.speed),
+      backgroundColor: context.colorScheme.surface,
       primaryAction: IconButtonData(
         glyph: AppGlyphs.refresh,
         tooltip: strings.v2TestAll,
@@ -45,8 +50,15 @@ class _ServiceTestViewState extends ConsumerState<ServiceTestView> {
       body: LayoutBuilder(
         builder: (context, constraints) {
           final width = constraints.maxWidth - 32;
-          final columns = (width / 300).floor().clamp(1, 3);
-          final cardWidth = (width - (columns - 1) * 16) / columns;
+          final columns = (width / MediaQuery.textScalerOf(context).scale(285))
+              .floor()
+              .clamp(1, 4);
+          final cardWidth = (width - (columns - 1) * 12) / columns;
+          final border = AppShape.all(16).copyWith(
+            side: BorderSide(
+              color: context.colorScheme.outlineVariant.withValues(alpha: .56),
+            ),
+          );
           return SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(
               16,
@@ -57,117 +69,136 @@ class _ServiceTestViewState extends ConsumerState<ServiceTestView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: FilledButton.icon(
-                    onPressed: !busy ? () => test(ServiceTarget.values) : null,
-                    icon: const GlyphIcon(AppGlyphs.refresh),
-                    label: Text(strings.v2TestAll),
-                  ),
+                Wrap(
+                  alignment: connected
+                      ? WrapAlignment.end
+                      : WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  runSpacing: 10,
+                  spacing: 12,
+                  children: [
+                    if (!connected)
+                      Text(
+                        strings.v2TestConnectFirst,
+                        style: AppTextStyle.footnote
+                            .of(context)
+                            .copyWith(
+                              color: context.colorScheme.onSurfaceVariant,
+                            ),
+                      ),
+                    FilledButton.icon(
+                      onPressed: !busy
+                          ? () => test(ServiceTarget.values)
+                          : null,
+                      icon: const GlyphIcon(AppGlyphs.refresh),
+                      label: Text(strings.v2TestAll),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 16),
-                if (!connected) ...[
-                  CommonCard(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(strings.v2TestConnectFirst),
-                  ),
-                  const SizedBox(height: 16),
-                ],
                 Wrap(
-                  spacing: 16,
-                  runSpacing: 16,
+                  spacing: 12,
+                  runSpacing: 12,
                   children: [
                     for (final target in ServiceTarget.values)
                       SizedBox(
                         width: cardWidth,
-                        child: CommonCard(
-                          padding: const EdgeInsets.all(16),
-                          child: Row(
-                            children: [
-                              SvgPicture.asset(
-                                'assets/images/services/${target.icon}.svg',
-                                width: 32,
-                                height: 32,
-                                colorFilter: ColorFilter.mode(
-                                  _brandColor(target),
-                                  BlendMode.srcIn,
+                        child: Material(
+                          color: context.colorScheme.surface,
+                          shape: border,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+                            child: Row(
+                              children: [
+                                SvgPicture.asset(
+                                  'assets/images/services/${target.icon}.svg',
+                                  width: 24,
+                                  height: 24,
+                                  colorFilter: ColorFilter.mode(
+                                    _brandColor(target),
+                                    BlendMode.srcIn,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      target.label,
-                                      style: AppTextStyle.headline.of(context),
-                                    ),
-                                    const SizedBox(height: 6),
-                                    Wrap(
-                                      spacing: 8,
-                                      runSpacing: 4,
-                                      children: [
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 10,
-                                            vertical: 4,
-                                          ),
-                                          decoration: ShapeDecoration(
-                                            color: _statusColor(
-                                              results[target],
-                                            ).withValues(alpha: .12),
-                                            shape: AppShape.full,
-                                          ),
-                                          child: Text(
-                                            state.isLoading(target)
-                                                ? strings.loading
-                                                : _label(
-                                                    strings,
-                                                    results[target],
-                                                  ),
-                                            style: AppTextStyle.footnote
-                                                .of(context, emphasized: true)
-                                                .copyWith(
-                                                  color: _statusColor(
-                                                    results[target],
-                                                  ),
-                                                ),
-                                          ),
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        target.label,
+                                        style: AppTextStyle.headline.of(
+                                          context,
                                         ),
-                                        if (results[target]?.region
-                                            case final region?
-                                            when region.isNotEmpty)
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Wrap(
+                                        spacing: 8,
+                                        runSpacing: 4,
+                                        children: [
                                           Container(
                                             padding: const EdgeInsets.symmetric(
                                               horizontal: 10,
                                               vertical: 4,
                                             ),
                                             decoration: ShapeDecoration(
-                                              color: context
-                                                  .colorScheme
-                                                  .surfaceContainerHighest,
+                                              color: _statusColor(
+                                                results[target],
+                                              ).withValues(alpha: .12),
                                               shape: AppShape.full,
                                             ),
                                             child: Text(
-                                              region,
-                                              style: AppTextStyle.footnote.of(
-                                                context,
-                                              ),
+                                              state.isLoading(target)
+                                                  ? strings.loading
+                                                  : _label(
+                                                      strings,
+                                                      results[target],
+                                                    ),
+                                              style: AppTextStyle.footnote
+                                                  .of(context, emphasized: true)
+                                                  .copyWith(
+                                                    color: _statusColor(
+                                                      results[target],
+                                                    ),
+                                                  ),
                                             ),
                                           ),
-                                      ],
-                                    ),
-                                  ],
+                                          if (results[target]?.region
+                                              case final region?
+                                              when region.isNotEmpty)
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 10,
+                                                    vertical: 4,
+                                                  ),
+                                              decoration: ShapeDecoration(
+                                                color: context
+                                                    .colorScheme
+                                                    .surfaceContainerHighest,
+                                                shape: AppShape.full,
+                                              ),
+                                              child: Text(
+                                                region,
+                                                style: AppTextStyle.footnote.of(
+                                                  context,
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                              IconButton(
-                                tooltip: strings.v2Test,
-                                onPressed: !state.isLoading(target)
-                                    ? () => test([target])
-                                    : null,
-                                icon: const GlyphIcon(AppGlyphs.refresh),
-                              ),
-                            ],
+                                IconButton(
+                                  tooltip: strings.v2Test,
+                                  onPressed: !state.isLoading(target)
+                                      ? () => test([target])
+                                      : null,
+                                  icon: const GlyphIcon(AppGlyphs.refresh),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),

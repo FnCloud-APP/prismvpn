@@ -1,24 +1,33 @@
 import 'dart:math' as math;
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/service_probe.dart' show routedOutbound;
+import 'package:fl_clash/providers/outbound_ip.dart';
 import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/ui/prism_heading.dart';
+import 'package:fl_clash/views/proxies/card.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:fl_clash/models/models.dart';
+import 'widgets/profile_detail.dart';
 import 'edit.dart';
 import 'layout.dart';
 import 'style.dart';
 import 'widget_registry.dart';
 import 'widgets/core_status_button.dart';
-import 'package:fl_clash/views/profiles/profiles.dart';
+import 'package:fl_clash/views/profiles/add.dart';
 import 'package:fl_clash/views/proxies/proxies.dart';
 import 'package:fl_clash/views/v2board/client.dart';
 import 'widgets/widgets.dart';
+
+part 'connection_home.dart';
+part 'region_points.dart';
 
 // Narrower columns leave a pair of service cells too tight for a status, so
 // the grid stacks them in one.
@@ -37,11 +46,30 @@ class DashboardView extends ConsumerStatefulWidget {
 }
 
 class _DashboardViewState extends ConsumerState<DashboardView> {
+  final _scroll = ScrollController();
+  final _overviewKey = GlobalKey();
   var _editing = false;
+  var _advanced = false;
   final _cardKeys = <DashboardWidget, GlobalKey>{};
 
   void _setEditing(bool editing) {
     setState(() => _editing = editing);
+    if (!editing) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_editing || !_scroll.hasClients) return;
+      final end = _overviewKey.currentContext?.size?.height;
+      if (end == null ||
+          end - _scroll.offset < _scroll.position.viewportDimension * .55) {
+        return;
+      }
+      _scroll.jumpTo(math.min(end, _scroll.position.maxScrollExtent));
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
   }
 
   GlobalKey _cardKeyOf(DashboardWidget widget) =>
@@ -50,114 +78,50 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
   @override
   Widget build(BuildContext context) {
     final platform = widget.platform ?? SupportPlatform.currentPlatform;
-    final viewSize = ref.watch(viewSizeProvider);
-    final sideWidth = ref.watch(sideWidthProvider);
     final scale = math.max(1.0, MediaQuery.textScalerOf(context).scale(1));
-    final size = Size(viewSize.width - sideWidth, viewSize.height) / scale;
-    final editable = !DashboardDensity.of(size).isDesktop;
-    if (!editable) {
-      _editing = false;
-    }
-    final editing = _editing;
     final gap = cardSpacingOf(context, ref.watch(viewModeProvider));
-    final appLocalizations = context.appLocalizations;
-    return CommonScaffold(
-      backgroundColor: DashboardColors.of(context).page,
-      title: editing
-          ? appLocalizations.editDashboard
-          : appLocalizations.dashboard,
-      actions: [
-        if (!editing) const PanelNotificationBell(),
-        if (!editing && coreLib == null) const CoreStatusButton(),
-      ],
-      confirmationAction: editing
-          ? IconButtonData(
-              glyph: AppGlyphs.check,
-              tooltip: appLocalizations.done,
-              onPressed: () => _setEditing(false),
-            )
-          : null,
-      iconActions: [
-        if (!editing)
-          IconButtonData(
-            glyph: AppGlyphs.profiles,
-            tooltip: appLocalizations.profiles,
-            onPressed: () => Navigator.of(context).push<void>(
-              MaterialPageRoute(builder: (_) => const ProfilesView()),
-            ),
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final room = bounds.biggest / scale;
+        final density = DashboardDensity.of(room);
+        if (density.isDesktop) _editing = false;
+        return DashboardDensityScope(
+          density: density,
+          scale: scale,
+          child: _ConnectionHome(
+            platform: platform,
+            scroll: _scroll,
+            overviewKey: _overviewKey,
+            onExpand: () {
+              if (_advanced && _scroll.hasClients) _scroll.jumpTo(0);
+              setState(() => _advanced = !_advanced);
+            },
+            onEdit: density.isDesktop ? null : () => _setEditing(!_editing),
+            editing: _editing,
+            details: !_advanced
+                ? null
+                : density.isDesktop
+                ? _DesktopDetails(
+                    columns: dashboardColumnsOf(room.width),
+                    gap: gap,
+                  )
+                : _MobileDetails(
+                    platform: platform,
+                    gap: gap,
+                    editing: _editing,
+                    cardKeyOf: _cardKeyOf,
+                    onDone: () => _setEditing(false),
+                  ),
           ),
-        if (!editing)
-          IconButtonData(
-            glyph: AppGlyphs.proxies,
-            tooltip: appLocalizations.proxies,
-            onPressed: () => showSheet<void>(
-              context: context,
-              bottom: true,
-              builder: (_) => const ProxiesView(picker: true),
-            ),
-          ),
-        if (editable && !editing)
-          IconButtonData(
-            glyph: AppGlyphs.edit,
-            tooltip: appLocalizations.editDashboard,
-            onPressed: () => _setEditing(true),
-          ),
-      ],
-      // The providers learn a resize a frame late, too late for the cards.
-      body: Column(
-        children: [
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final room = constraints.biggest / scale;
-                final layout = DashboardDensity.of(room);
-                return DashboardDensityScope(
-                  density: layout,
-                  scale: scale,
-                  child: layout.isDesktop
-                      ? _DesktopDashboard(
-                          platform: platform,
-                          columns: dashboardColumnsOf(room.width),
-                          gap: gap,
-                        )
-                      : _MobileDashboard(
-                          platform: platform,
-                          gap: gap,
-                          editing: editing,
-                          cardKeyOf: _cardKeyOf,
-                          onDone: () => _setEditing(false),
-                        ),
-                );
-              },
-            ),
-          ),
-          if (!editing)
-            Padding(
-              padding: EdgeInsets.fromLTRB(16, 8, 16, 12 + context.bottomInset),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: MediaQuery.sizeOf(context).height * .3,
-                ),
-                child: const SingleChildScrollView(child: PanelHomeContent()),
-              ),
-            ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
 
-/// Four columns fill the window, the tables taking what the rows above them
-/// leave. A window too short for the tables, and every two column one, gets
-/// the summary cards instead, so no list scrolls inside a page that scrolls.
-class _DesktopDashboard extends StatelessWidget {
-  const _DesktopDashboard({
-    required this.platform,
-    required this.columns,
-    required this.gap,
-  });
+class _DesktopDetails extends StatelessWidget {
+  const _DesktopDetails({required this.columns, required this.gap});
 
-  final SupportPlatform platform;
   final int columns;
   final double gap;
 
@@ -168,17 +132,17 @@ class _DesktopDashboard extends StatelessWidget {
     final scale = DashboardDensityScope.scaleOf(context);
     final base = EdgeInsetsDirectional.fromSTEB(
       16,
-      context.contentTopPadding,
+      10,
       24,
-      24 + MediaQuery.paddingOf(context).bottom,
+      24 + context.bottomInset,
     );
     final topHeight = (compact ? 176 : 208) * scale;
-    final controlHeight = (compact ? 56 : 64) * scale;
+
     final middleHeight = (compact ? 152 : 176) * scale;
-    return LayoutBuilder(
+    return SliverLayoutBuilder(
       builder: (context, constraints) {
         final room =
-            constraints.maxWidth - base.horizontal - gap * (columns - 1);
+            constraints.crossAxisExtent - base.horizontal - gap * (columns - 1);
         final column = math.min(room / columns, _maxColumnWidth * scale);
         final inset = (room - column * columns) / 2;
         final padding = base.copyWith(
@@ -199,86 +163,59 @@ class _DesktopDashboard extends StatelessWidget {
         );
         Widget sized(double height, Widget child) =>
             SizedBox(height: height, child: child);
-        final switches =
-            DashboardWidget.networkTakeover.platforms.contains(platform)
-            ? const [
-                (1, NetworkTakeoverTile(TakeoverSwitch.systemProxy)),
-                (1, NetworkTakeoverTile(TakeoverSwitch.tun)),
-              ]
-            : const [(2, VpnTile())];
-        if (columns == 2) {
-          return SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: padding,
+        final wide = columns == 4;
+        final rates = sized(
+          topHeight,
+          row([
+            for (final direction in TrafficDirection.values)
+              (wide ? 2 : 1, SpeedCard(direction: direction)),
+          ]),
+        );
+        final details = [
+          if (wide)
+            sized(
+              middleHeight,
+              row([
+                (1, const IntranetIpCard()),
+                (1, const ProfilesCard()),
+                (
+                  2,
+                  ServiceStatusCard(
+                    columns: column >= _servicePairColumnMin * scale ? 2 : 1,
+                  ),
+                ),
+              ]),
+            )
+          else ...[
+            sized(
+              middleHeight,
+              row(const [(1, IntranetIpCard()), (1, ProfilesCard())]),
+            ),
+            sized(middleHeight, const ServiceStatusCard()),
+          ],
+        ];
+        return SliverPadding(
+          padding: padding,
+          sliver: SliverToBoxAdapter(
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: gap,
               children: [
-                sized(
-                  topHeight,
-                  const RepaintBoundary(child: CurrentOutboundCard()),
-                ),
-                sized(controlHeight, const _NodeSelectionEntry()),
-                sized(
-                  topHeight,
-                  row(const [
-                    (1, SpeedCard(direction: TrafficDirection.upload)),
-                    (1, SpeedCard(direction: TrafficDirection.download)),
-                  ]),
-                ),
-                sized(
-                  controlHeight,
-                  const RepaintBoundary(child: OutboundModeBar()),
-                ),
-                sized(controlHeight, row(switches)),
-                sized(
-                  middleHeight,
-                  row(const [(1, IntranetIpCard()), (1, ProfilesCard())]),
-                ),
-                sized(middleHeight, row(const [(2, ServiceStatusCard())])),
+                _QuickNodes(gap: gap, scale: scale),
+                rates,
+                ...details,
+                const PanelHomeContent(remoteOnly: true),
               ],
             ),
-          );
-        }
-        final rows = [
-          sized(
-            topHeight,
-            row(const [
-              (2, CurrentOutboundCard()),
-              (1, SpeedCard(direction: TrafficDirection.upload)),
-              (1, SpeedCard(direction: TrafficDirection.download)),
-            ]),
           ),
-          sized(controlHeight, const _NodeSelectionEntry()),
-          sized(
-            controlHeight,
-            row([(2, const OutboundModeBar()), ...switches]),
-          ),
-          sized(
-            middleHeight,
-            row([
-              (1, const IntranetIpCard()),
-              (1, const ProfilesCard()),
-              (
-                2,
-                ServiceStatusCard(
-                  columns: column >= _servicePairColumnMin * scale ? 2 : 1,
-                ),
-              ),
-            ]),
-          ),
-        ];
-        return SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: padding,
-          child: Column(spacing: gap, children: rows),
         );
       },
     );
   }
 }
 
-class _MobileDashboard extends ConsumerWidget {
-  const _MobileDashboard({
+class _MobileDetails extends ConsumerWidget {
+  const _MobileDetails({
     required this.platform,
     required this.gap,
     required this.editing,
@@ -297,86 +234,43 @@ class _MobileDashboard extends ConsumerWidget {
     final saved = ref.watch(
       dashboardStateProvider.select((state) => state.dashboardWidgets),
     );
-    final top = context.contentTopPadding;
+    const top = 10.0;
     final bottom = 16 + context.bottomInset;
-    return CustomScrollView(
-      // A viewport per card lays them all out and holds the scroll end still.
-      scrollCacheExtent: editing
-          ? ScrollCacheExtent.viewport(DashboardWidget.values.length.toDouble())
-          : null,
-      slivers: [
-        SliverLayoutBuilder(
-          builder: (context, constraints) {
-            final side = dashboardMobileSideOf(constraints.crossAxisExtent);
-            final widgets = [
-              for (final widget in saved)
-                if (widget.platforms.contains(platform) &&
-                    !const {
-                      DashboardWidget.memoryInfo,
-                      DashboardWidget.connectionStats,
-                      DashboardWidget.proxyGroups,
-                    }.contains(widget))
-                  widget,
-            ];
-            if (editing) {
-              return DashboardEditor(
-                platform: platform,
-                widgets: widgets,
-                cardKeyOf: cardKeyOf,
-                padding: EdgeInsets.fromLTRB(side, top, side, bottom),
-                gap: gap,
-                onDone: onDone,
-              );
-            }
-            return SliverPadding(
-              padding: EdgeInsets.fromLTRB(side, top, side, bottom),
-              // A lazy list estimates the cards it has not laid out from the
-              // ones it has; cards this uneven move the scroll end as it goes.
-              sliver: SliverToBoxAdapter(
-                child: Column(
-                  spacing: gap,
-                  children: [
-                    const _NodeSelectionEntry(),
-                    for (final widget in widgets)
-                      RepaintBoundary(
-                        key: cardKeyOf(widget),
-                        child: widget.card,
-                      ),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-      ],
-    );
-  }
-}
-
-class _NodeSelectionEntry extends StatelessWidget {
-  const _NodeSelectionEntry();
-  @override
-  Widget build(BuildContext context) {
-    return CommonCard(
-      onPressed: () => showSheet<void>(
-        context: context,
-        bottom: true,
-        builder: (_) => const ProxiesView(picker: true),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      child: Row(
-        children: [
-          const GlyphIcon(AppGlyphs.proxies),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              context.appLocalizations.v2ChooseNode,
-              style: AppTextStyle.body.of(context, emphasized: true),
+    return SliverLayoutBuilder(
+      builder: (context, constraints) {
+        final side = dashboardMobileSideOf(constraints.crossAxisExtent);
+        final widgets = [
+          for (final widget in saved)
+            if (widget.platforms.contains(platform) &&
+                widget.visibleOnDashboard)
+              widget,
+        ];
+        if (editing) {
+          return DashboardEditor(
+            platform: platform,
+            widgets: widgets,
+            cardKeyOf: cardKeyOf,
+            padding: EdgeInsets.fromLTRB(side, top, side, bottom),
+            gap: gap,
+            onDone: onDone,
+          );
+        }
+        return SliverPadding(
+          padding: EdgeInsets.fromLTRB(side, top, side, bottom),
+          // A lazy list estimates the cards it has not laid out from the
+          // ones it has; cards this uneven move the scroll end as it goes.
+          sliver: SliverToBoxAdapter(
+            child: Column(
+              spacing: gap,
+              children: [
+                for (final widget in widgets)
+                  RepaintBoundary(key: cardKeyOf(widget), child: widget.card),
+                const PanelHomeContent(remoteOnly: true),
+              ],
             ),
           ),
-          const GlyphIcon(AppGlyphs.chevronForward),
-        ],
-      ),
+        );
+      },
     );
   }
 }

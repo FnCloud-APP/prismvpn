@@ -59,6 +59,30 @@ void main() {
     },
   );
 
+  test(
+    'only a positive listener reply reports an active desktop endpoint',
+    () async {
+      Future<({int port, bool tun})> reply(Map<String, dynamic>? status) {
+        when(
+          () => rpcClient.invoke<Map<String, dynamic>>(
+            method: CoreMethod.listenerStatus,
+            arguments: null,
+            timeout: const Duration(seconds: 3),
+          ),
+        ).thenAnswer((_) async => status);
+        return service.listenerStatus();
+      }
+
+      expect(await reply(null), (port: 0, tun: false));
+      expect(await reply({}), (port: 0, tun: false));
+      expect(await reply({'port': 7890, 'tun': false}), (
+        port: 7890,
+        tun: false,
+      ));
+      expect(await reply({'port': 0, 'tun': true}), (port: 0, tun: true));
+    },
+  );
+
   test('delegates Core method calls to the RPC channel', () async {
     when(
       () => rpcClient.invoke<bool>(

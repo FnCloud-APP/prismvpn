@@ -189,16 +189,22 @@ class _ProxiesListViewState extends ConsumerState<ProxiesListView> {
               final width = max(maxWidth - _groupInset * 2, 0.0);
               final groupColumns = viewMode == ViewMode.mobile
                   ? 1
-                  : ((width + gap) / (_groupMinWidth + gap)).floor().clamp(
-                      1,
-                      _groupMaxColumns,
-                    );
+                  : min(
+                      groups.length,
+                      ((width + gap) / (_groupMinWidth + gap)).floor(),
+                    ).clamp(1, _groupMaxColumns);
               final groupWidth =
                   (width - gap * (groupColumns - 1)) / groupColumns;
-              final columns = getProxiesColumns(
-                max(groupWidth - _headerInset * 2, 0),
-                proxiesLayout,
-              );
+              final columns =
+                  proxiesLayout == ProxiesLayout.standard &&
+                      cardType == ProxyCardType.standard
+                  ? (groupWidth >= MediaQuery.textScalerOf(context).scale(700)
+                        ? 2
+                        : 1)
+                  : getProxiesColumns(
+                      max(groupWidth - _headerInset * 2, 0),
+                      proxiesLayout,
+                    );
               _columns = columns;
               _groupColumns = groupColumns;
               _gap = gap;

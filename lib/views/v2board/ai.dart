@@ -1,4 +1,5 @@
 import 'ai_models.dart';
+import 'client.dart' show PanelShopView;
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/providers.dart';
@@ -41,10 +42,10 @@ class _PrismAiViewState extends ConsumerState<PrismAiView> {
   @override
   Widget build(BuildContext context) {
     final l = context.appLocalizations;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink = dark ? const Color(0xFFF5F5F5) : const Color(0xFF171717);
-    final muted = dark ? const Color(0xFFA3A3A3) : const Color(0xFF737373);
-    final page = dark ? const Color(0xFF151515) : const Color(0xFFFCFCFC);
+    final scheme = context.colorScheme;
+    final ink = scheme.onSurface;
+    final muted = scheme.onSurfaceVariant;
+    final page = scheme.surface;
     final hour = DateTime.now().hour;
     final greeting = hour < 6 || hour >= 22
         ? l.v2AiNight
@@ -181,7 +182,7 @@ class _PrismAiViewState extends ConsumerState<PrismAiView> {
                       ),
                     ),
                     Material(
-                      color: dark ? const Color(0xFF212121) : Colors.white,
+                      color: scheme.surfaceContainerLow,
                       shape: AppShape.full.copyWith(
                         side: BorderSide(color: ink.withValues(alpha: .16)),
                       ),
@@ -222,9 +223,18 @@ class _PrismAiViewState extends ConsumerState<PrismAiView> {
                                   vertical: 18,
                                 ),
                               ),
-                              onPressed: () => ref
-                                  .read(currentPageLabelProvider.notifier)
-                                  .toPage(PageLabel.shop),
+                              onPressed: () {
+                                if (ref.read(isMobileViewProvider)) {
+                                  BaseNavigator.push<void>(
+                                    context,
+                                    const PanelShopView(),
+                                  );
+                                } else {
+                                  ref
+                                      .read(currentPageLabelProvider.notifier)
+                                      .toPage(PageLabel.shop);
+                                }
+                              },
                               child: Text(l.v2Plans),
                             ),
                           ],

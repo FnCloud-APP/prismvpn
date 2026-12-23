@@ -51,7 +51,11 @@ void main() {
       expect(find.text('test@example.com'), findsNothing);
       expect(tester.takeException(), isNull);
       if (width == 1200) {
-        expect(tester.getSize(find.byType(ListView)).width, 660);
+        expect(tester.getSize(find.byType(ListView)).width, 1140);
+        expect(
+          tester.getTopLeft(find.text('Account balance')).dx,
+          greaterThan(tester.getTopRight(find.text('te***@example.com')).dx),
+        );
       }
       await tester.pumpWidget(const SizedBox.shrink());
     });

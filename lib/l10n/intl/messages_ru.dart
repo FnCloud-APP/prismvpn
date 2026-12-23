@@ -1386,6 +1386,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "previousMatch": MessageLookupByLibrary.simpleMessage(
       "Предыдущее совпадение",
     ),
+    "prismListenerFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось запустить порт или туннель. Проверьте порты и разрешения.",
+    ),
+    "prismListenerOnly": MessageLookupByLibrary.simpleMessage(
+      "Только локальный порт. Включите перехват сети в дополнительных настройках.",
+    ),
+    "prismPreviewOnly": MessageLookupByLibrary.simpleMessage(
+      "Только просмотр. Для подключения откройте обычную версию.",
+    ),
+    "prismProxyFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось настроить системный прокси. Проверьте разрешения сети.",
+    ),
     "privateKey": MessageLookupByLibrary.simpleMessage("Закрытый ключ"),
     "privateKeyPassphrase": MessageLookupByLibrary.simpleMessage(
       "Пароль закрытого ключа",

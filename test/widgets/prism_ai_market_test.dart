@@ -11,7 +11,7 @@ void main() {
       const TestApp(wrapInProviderScope: true, child: PrismAiView()),
     );
     await tester.pumpAndSettle();
-    expect(find.text('AI service is not connected'), findsOneWidget);
+    expect(find.text('AI service is not configured yet.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
   testWidgets('unconfigured marketplace shows setup guidance', (tester) async {

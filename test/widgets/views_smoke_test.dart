@@ -116,6 +116,45 @@ void main() {
     });
   }
 
+  for (final size in [const Size(390, 844), const Size(1050, 725)]) {
+    testWidgets('tools writes to the client theme at $size', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final container = ProviderContainer(
+        overrides: [profilesProvider.overrideWith(TestProfiles.new)],
+      );
+      addTearDown(container.dispose);
+      globalState.container = container;
+      container.read(viewSizeProvider.notifier).value = size;
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const TestApp(child: ToolsView()),
+        ),
+      );
+      await tester.pump();
+      for (final mode in [
+        ('Dark', ThemeMode.dark),
+        ('Light', ThemeMode.light),
+        ('Auto', ThemeMode.system),
+      ]) {
+        final target = find.text(mode.$1);
+        await tester.scrollUntilVisible(
+          target,
+          240,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+        expect(container.read(themeSettingProvider).themeMode, mode.$2);
+        expect(tester.takeException(), isNull);
+      }
+    });
+  }
+
   final toolDestinations = <String, Type>{
     'Theme': ThemeView,
     'Backup and restore': BackupAndRestore,

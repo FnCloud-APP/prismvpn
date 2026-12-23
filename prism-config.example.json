@@ -57,6 +57,7 @@
     ]
   ],
   "ui_control": {
+    "checkin_popup": true,
     "go_website": true,
     "go_gift_card": true,
     "go_traffic": false,

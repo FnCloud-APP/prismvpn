@@ -1795,6 +1795,184 @@ final class ProxyStateProvider
 
 String _$proxyStateHash() => r'76a71ab5da07dca9aeb351282c5c03ab222d0760';
 
+/// The desktop core may acknowledge start before a concurrent profile
+/// apply finishes. Query its bound listeners, not just the desired settings.
+
+@ProviderFor(desktopListener)
+final desktopListenerProvider = DesktopListenerProvider._();
+
+/// The desktop core may acknowledge start before a concurrent profile
+/// apply finishes. Query its bound listeners, not just the desired settings.
+
+final class DesktopListenerProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<({int port, bool tun})?>,
+          ({int port, bool tun})?,
+          FutureOr<({int port, bool tun})?>
+        >
+    with
+        $FutureModifier<({int port, bool tun})?>,
+        $FutureProvider<({int port, bool tun})?> {
+  /// The desktop core may acknowledge start before a concurrent profile
+  /// apply finishes. Query its bound listeners, not just the desired settings.
+  DesktopListenerProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'desktopListenerProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$desktopListenerHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<({int port, bool tun})?> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<({int port, bool tun})?> create(Ref ref) {
+    return desktopListener(ref);
+  }
+}
+
+String _$desktopListenerHash() => r'0242ad1976410fd4822ab6d0443ce89fd3752705';
+
+/// Never redirect the OS to a port just because the UI timer has started.
+
+@ProviderFor(listenerProxy)
+final listenerProxyProvider = ListenerProxyProvider._();
+
+/// Never redirect the OS to a port just because the UI timer has started.
+
+final class ListenerProxyProvider
+    extends $FunctionalProvider<ProxyState, ProxyState, ProxyState>
+    with $Provider<ProxyState> {
+  /// Never redirect the OS to a port just because the UI timer has started.
+  ListenerProxyProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'listenerProxyProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$listenerProxyHash();
+
+  @$internal
+  @override
+  $ProviderElement<ProxyState> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  ProxyState create(Ref ref) {
+    return listenerProxy(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ProxyState value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ProxyState>(value),
+    );
+  }
+}
+
+String _$listenerProxyHash() => r'9acf57fe5f39097249b584ec9177ebb41e651741';
+
+@ProviderFor(proxyResult)
+final proxyResultProvider = ProxyResultProvider._();
+
+final class ProxyResultProvider
+    extends $FunctionalProvider<ProxyResult?, ProxyResult?, ProxyResult?>
+    with $Provider<ProxyResult?> {
+  ProxyResultProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'proxyResultProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$proxyResultHash();
+
+  @$internal
+  @override
+  $ProviderElement<ProxyResult?> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  ProxyResult? create(Ref ref) {
+    return proxyResult(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ProxyResult? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ProxyResult?>(value),
+    );
+  }
+}
+
+String _$proxyResultHash() => r'0ddab0f0e94643c07f781096dbf90fd865d72ba8';
+
+@ProviderFor(connectionPhase)
+final connectionPhaseProvider = ConnectionPhaseProvider._();
+
+final class ConnectionPhaseProvider
+    extends
+        $FunctionalProvider<ConnectionPhase, ConnectionPhase, ConnectionPhase>
+    with $Provider<ConnectionPhase> {
+  ConnectionPhaseProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'connectionPhaseProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$connectionPhaseHash();
+
+  @$internal
+  @override
+  $ProviderElement<ConnectionPhase> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  ConnectionPhase create(Ref ref) {
+    return connectionPhase(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ConnectionPhase value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ConnectionPhase>(value),
+    );
+  }
+}
+
+String _$connectionPhaseHash() => r'2960ca25159c0d4f19fc92329d8d7d33400efab7';
+
 /// Watching the delay map instead would drop nodes one probe at a time, and
 /// reading it on any other rebuild would drop them whenever something
 /// unrelated changed mid-test.

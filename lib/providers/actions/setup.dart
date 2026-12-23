@@ -335,6 +335,7 @@ class SetupAction extends _$SetupAction {
           skipCertVerify: !ref.read(appSettingProvider).checkCertificate,
         ),
       );
+      if (system.isDesktop) ref.invalidate(desktopListenerProvider);
       if (message.isNotEmpty) throw MessageException(message);
     });
   }
@@ -830,6 +831,7 @@ class SetupAction extends _$SetupAction {
             params: setupParams,
             preloadInvoke: preloadInvoke,
           );
+          if (system.isDesktop) ref.invalidate(desktopListenerProvider);
           if (message.isNotEmpty) {
             globalState.lastConfigCounts = configCountsOf(const {});
             await globalState.safeRun(() => onUpdated?.call());

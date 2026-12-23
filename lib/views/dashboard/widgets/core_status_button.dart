@@ -10,7 +10,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class CoreStatusButton extends ConsumerStatefulWidget {
-  const CoreStatusButton({super.key});
+  const CoreStatusButton({super.key, this.compact = false});
+  final bool compact;
 
   @override
   ConsumerState<CoreStatusButton> createState() => _CoreStatusButtonState();
@@ -110,6 +111,24 @@ class _CoreStatusButtonState extends ConsumerState<CoreStatusButton> {
             },
           ),
         );
+    if (widget.compact) {
+      return IconButton(
+        tooltip: appLocalizations.coreStatus,
+        onPressed: _handleConnection,
+        icon: coreStatus == CoreStatus.connecting
+            ? const SizedBox.square(
+                dimension: 16,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : GlyphIcon(
+                AppGlyphs.refresh,
+                size: 18,
+                color: coreStatus == CoreStatus.disconnected
+                    ? colorScheme.error
+                    : colorScheme.onSurface,
+              ),
+      );
+    }
     final iconOnly =
         coreStatus == CoreStatus.connected || ViewScope.isMobileOf(context);
     final icon = switch (coreStatus) {

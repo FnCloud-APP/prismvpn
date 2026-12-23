@@ -18,7 +18,9 @@ class Contributor {
 }
 
 class AboutView extends ConsumerWidget {
-  const AboutView({super.key});
+  const AboutView({super.key, this.checkForUpdate});
+
+  final Future<Map<String, dynamic>?> Function()? checkForUpdate;
 
   static const _contributors = [
     Contributor(avatar: 'assets/images/avatar/june2.jpg', name: 'June2'),
@@ -29,7 +31,7 @@ class AboutView extends ConsumerWidget {
     if (ref.read(loadingProvider(LoadingTag.checkUpdate))) return;
     final commonAction = ref.read(commonActionProvider.notifier);
     final result = await globalState.loadingRun(
-      () async => (release: await request.checkForUpdate()),
+      () async => (release: await (checkForUpdate ?? request.checkForUpdate)()),
       title: context.appLocalizations.checkUpdate,
       tag: LoadingTag.checkUpdate,
     );

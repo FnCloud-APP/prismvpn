@@ -285,6 +285,8 @@ void main() {
     );
     await tester.pump();
 
+    await tester.tap(find.byTooltip('Advanced configuration'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Edit dashboard'));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(DashboardEditor), findsOneWidget);
@@ -349,6 +351,8 @@ void main() {
     );
     await tester.pump();
 
+    await tester.tap(find.byTooltip('Advanced configuration'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Edit dashboard'));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(DashboardEditor), findsOneWidget);
@@ -392,9 +396,12 @@ void main() {
     );
     await tester.pump();
 
+    await tester.tap(find.byTooltip('Advanced configuration'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Edit dashboard'));
     await tester.pump(const Duration(milliseconds: 500));
 
+    await tester.pump();
     await tester.tap(find.byTooltip('Remove Network speed'));
     await tester.pump();
     await tester.binding.handlePopRoute();
@@ -403,6 +410,7 @@ void main() {
     expect(find.byType(DashboardEditor), findsNothing);
     expect(container.read(appSettingProvider).dashboardWidgets, [
       DashboardWidget.outboundMode,
+      DashboardWidget.vpnButton,
       DashboardWidget.networkTakeover,
     ]);
   });

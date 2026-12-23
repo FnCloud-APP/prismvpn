@@ -323,7 +323,9 @@ class _ConnectionsTableCardState extends ConsumerState<ConnectionsTableCard>
         children: [
           Container(
             height: headerHeight,
-            padding: EdgeInsets.symmetric(horizontal: tabInset - cellStart),
+            padding: EdgeInsets.symmetric(
+              horizontal: (tabInset - cellStart).clamp(0.0, double.infinity),
+            ),
             child: LayoutBuilder(
               builder: (context, constraints) => DashboardCappedRow(
                 share: 0.45,

@@ -1,4 +1,8 @@
 {
+  "prismPreviewOnly": "安全模式仅供预览，联网请打开普通版",
+  "prismProxyFailed": "系统代理设置失败，请检查网络权限",
+  "prismListenerOnly": "仅本地监听，请在进阶配置中开启网络接管",
+  "prismListenerFailed": "监听端口或虚拟网卡启动失败，请检查端口和权限",
   "v2Required": "此项必填",
   "v2Submitted": "提交成功",
   "v2Copied": "已复制",

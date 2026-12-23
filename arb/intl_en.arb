@@ -1,4 +1,8 @@
 {
+  "prismPreviewOnly": "Preview only. Open the regular build to connect.",
+  "prismProxyFailed": "System proxy setup failed. Check network permissions.",
+  "prismListenerOnly": "Local listener only. Enable network takeover in advanced settings.",
+  "prismListenerFailed": "Listener or tunnel startup failed. Check ports and permissions.",
   "v2Required": "Required",
   "v2Submitted": "Submitted successfully",
   "v2Copied": "Copied",

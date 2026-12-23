@@ -1427,6 +1427,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "previousMatch": MessageLookupByLibrary.simpleMessage(
       "Coincidencia anterior",
     ),
+    "prismListenerFailed": MessageLookupByLibrary.simpleMessage(
+      "No se pudo iniciar el puerto de escucha o el túnel. Revisa los puertos y permisos.",
+    ),
+    "prismListenerOnly": MessageLookupByLibrary.simpleMessage(
+      "Solo escucha local. Activa el control de red en los ajustes avanzados.",
+    ),
+    "prismPreviewOnly": MessageLookupByLibrary.simpleMessage(
+      "Solo vista previa. Abre la versión normal para conectarte.",
+    ),
+    "prismProxyFailed": MessageLookupByLibrary.simpleMessage(
+      "Error al configurar el proxy del sistema. Revisa los permisos de red.",
+    ),
     "privateKey": MessageLookupByLibrary.simpleMessage("Clave privada"),
     "privateKeyPassphrase": MessageLookupByLibrary.simpleMessage(
       "Frase de contraseña de la clave privada",

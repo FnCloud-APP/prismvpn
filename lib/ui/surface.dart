@@ -63,9 +63,7 @@ extension SurfaceContext on BuildContext {
 }
 
 extension ChromeSurfaceExt on ColorScheme {
-  Color get chromeSurface => brightness == Brightness.dark
-      ? surfaceContainerLow
-      : surfaceContainerHighest;
+  Color get chromeSurface => surface;
 }
 
 extension ElevatedSurfaceExt on ColorScheme {

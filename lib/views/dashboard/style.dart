@@ -22,9 +22,14 @@ class DashboardColors {
 
   factory DashboardColors.of(BuildContext context) {
     final colorScheme = context.colorScheme;
-    final card = SurfaceLevel.card.colorOf(colorScheme);
+    final card = colorScheme.surface;
     return DashboardColors._(
-      page: SurfaceLevel.page.colorOf(colorScheme),
+      page: Color.alphaBlend(
+        colorScheme.primary.withValues(
+          alpha: colorScheme.brightness == Brightness.dark ? .065 : .028,
+        ),
+        colorScheme.surface,
+      ),
       card: card,
       tone: SurfaceLevel.block.colorOf(colorScheme),
       tone2: SurfaceLevel.inset.colorOf(colorScheme),
@@ -105,7 +110,7 @@ abstract final class DashboardShadows {
 /// Off the [AppCorner] scale: a dashboard card is taller than any other
 /// surface in the app and keeps a larger corner than a sheet.
 abstract final class DashboardCorner {
-  static const desktopCard = 32.0;
+  static const desktopCard = 20.0;
   static const mobileCard = 34.0;
   static const block = 20.0;
   static const mobileBlock = 22.0;

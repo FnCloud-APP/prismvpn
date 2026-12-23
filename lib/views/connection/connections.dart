@@ -1,3 +1,4 @@
+import 'package:fl_clash/ui/prism_heading.dart';
 import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
@@ -129,6 +130,10 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
     final appLocalizations = context.appLocalizations;
     return CommonScaffold(
       title: PageLabel.connections.label,
+      titleWidget: PrismHeading(
+        PageLabel.connections.label,
+        AppGlyphs.connections,
+      ),
       onKeywordsUpdate: _listController.updateKeywords,
       searchState: AppBarSearchState(onSearch: _listController.search),
       iconActions: _buildActions(),

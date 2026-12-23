@@ -1426,6 +1426,18 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "preview": MessageLookupByLibrary.simpleMessage("Aperçu"),
     "previousMatch": MessageLookupByLibrary.simpleMessage("Résultat précédent"),
+    "prismListenerFailed": MessageLookupByLibrary.simpleMessage(
+      "Impossible de démarrer le port d’écoute ou le tunnel. Vérifiez les ports et les autorisations.",
+    ),
+    "prismListenerOnly": MessageLookupByLibrary.simpleMessage(
+      "Écoute locale uniquement. Activez le contrôle du réseau dans les paramètres avancés.",
+    ),
+    "prismPreviewOnly": MessageLookupByLibrary.simpleMessage(
+      "Aperçu uniquement. Ouvrez la version standard pour vous connecter.",
+    ),
+    "prismProxyFailed": MessageLookupByLibrary.simpleMessage(
+      "Échec de la configuration du proxy système. Vérifiez les autorisations réseau.",
+    ),
     "privateKey": MessageLookupByLibrary.simpleMessage("Clé privée"),
     "privateKeyPassphrase": MessageLookupByLibrary.simpleMessage(
       "Phrase secrète de la clé privée",

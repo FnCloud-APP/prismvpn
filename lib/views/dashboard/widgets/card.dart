@@ -51,7 +51,13 @@ class DashboardCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final density = DashboardDensityScope.of(context);
-    final shape = AppShape.all(dashboardCardRadius(density));
+    final shape = AppShape.all(dashboardCardRadius(density)).copyWith(
+      side: BorderSide(
+        color: Theme.of(
+          context,
+        ).colorScheme.outlineVariant.withValues(alpha: .56),
+      ),
+    );
     final content = Padding(
       padding: padding ?? dashboardCardPadding(density),
       child: child,
@@ -59,26 +65,20 @@ class DashboardCard extends StatelessWidget {
     return Semantics(
       container: true,
       label: semanticLabel,
-      child: Container(
+      child: Material(
         clipBehavior: clipBehavior,
-        decoration: ShapeDecoration(
-          color: DashboardColors.of(context).card,
-          shape: shape,
-          shadows: DashboardShadows.e1(context),
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: onTap == null
-              ? content
-              : FocusRing(
-                  shape: shape,
-                  child: InkWell(
-                    customBorder: shape,
-                    onTap: onTap,
-                    child: content,
-                  ),
+        shape: shape,
+        color: DashboardColors.of(context).card,
+        child: onTap == null
+            ? content
+            : FocusRing(
+                shape: shape,
+                child: InkWell(
+                  customBorder: shape,
+                  onTap: onTap,
+                  child: content,
                 ),
-        ),
+              ),
       ),
     );
   }

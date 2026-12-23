@@ -1322,6 +1322,18 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "preview": MessageLookupByLibrary.simpleMessage("Preview"),
     "previousMatch": MessageLookupByLibrary.simpleMessage("Previous match"),
+    "prismListenerFailed": MessageLookupByLibrary.simpleMessage(
+      "Listener or tunnel startup failed. Check ports and permissions.",
+    ),
+    "prismListenerOnly": MessageLookupByLibrary.simpleMessage(
+      "Local listener only. Enable network takeover in advanced settings.",
+    ),
+    "prismPreviewOnly": MessageLookupByLibrary.simpleMessage(
+      "Preview only. Open the regular build to connect.",
+    ),
+    "prismProxyFailed": MessageLookupByLibrary.simpleMessage(
+      "System proxy setup failed. Check network permissions.",
+    ),
     "privateKey": MessageLookupByLibrary.simpleMessage("Private key"),
     "privateKeyPassphrase": MessageLookupByLibrary.simpleMessage(
       "Private key passphrase",

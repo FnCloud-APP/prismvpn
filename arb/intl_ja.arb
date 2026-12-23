@@ -1,4 +1,8 @@
 {
+  "prismPreviewOnly": "プレビュー専用です。接続するには通常版を開いてください。",
+  "prismProxyFailed": "システムプロキシの設定に失敗しました。ネットワーク権限を確認してください。",
+  "prismListenerOnly": "ローカル接続のみです。詳細設定でネットワークの制御を有効にしてください。",
+  "prismListenerFailed": "リスナーまたはトンネルを起動できません。ポートと権限を確認してください。",
   "v2Required": "必須項目",
   "v2Submitted": "送信しました",
   "v2Copied": "コピーしました",

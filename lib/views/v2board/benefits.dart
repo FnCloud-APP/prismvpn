@@ -1,3 +1,5 @@
+import 'account_style.dart';
+import 'package:fl_clash/ui/ui.dart';
 import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -48,13 +50,14 @@ class _PanelBenefitsPageState extends State<PanelBenefitsPage> {
       c.publicCoupons(couponPage),
       c.planRecords(recordPage),
     ]);
-    if (active)
+    if (active) {
       setState(() {
         status = data[0];
         info = data[1];
         coupons = data[2];
         records = data[3];
       });
+    }
   }
 
   Future<void> reload() => run(load);
@@ -91,12 +94,13 @@ class _PanelBenefitsPageState extends State<PanelBenefitsPage> {
         ],
       ),
     );
-    if (confirmed == true && active)
+    if (confirmed == true && active) {
       await run(() async {
         await widget.controller.renewPeriod();
         await widget.controller.refresh();
         await load();
       });
+    }
   }
 
   String stateText(dynamic value) {
@@ -142,12 +146,17 @@ class _PanelBenefitsPageState extends State<PanelBenefitsPage> {
     ],
   );
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('福利与套餐管理')),
+  Widget build(BuildContext context) => PrismAccountScaffold(
+    title: '福利与套餐管理',
     body: !active
         ? const Center(child: Text('请重新登录'))
         : ListView(
-            padding: const EdgeInsets.all(20),
+            padding: EdgeInsets.fromLTRB(
+              20,
+              context.sectionsTopPadding,
+              20,
+              20 + context.bottomInset,
+            ),
             children: [
               if (busy) const LinearProgressIndicator(),
               if (error != null) PanelErrorView(error: error!, retry: reload),
@@ -216,10 +225,11 @@ class _PanelBenefitsPageState extends State<PanelBenefitsPage> {
                             await Clipboard.setData(
                               ClipboardData(text: '${item['code'] ?? ''}'),
                             );
-                            if (context.mounted)
+                            if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(content: Text('优惠码已复制，可在订单中使用')),
                               );
+                            }
                           },
                           child: const Text('复制'),
                         ),
@@ -281,11 +291,12 @@ class _PanelCheckinCardState extends State<PanelCheckinCard> {
   Future<void> refresh() async {
     try {
       final value = await widget.controller.benefitsStatus();
-      if (active)
+      if (active) {
         setState(() {
           status = value;
           error = null;
         });
+      }
     } catch (e) {
       if (active) setState(() => error = e);
     }
@@ -317,9 +328,10 @@ class _PanelCheckinCardState extends State<PanelCheckinCard> {
 
   @override
   Widget build(BuildContext context) {
-    if (identity == null || !active || status?['enabled'] == false)
+    if (identity == null || !active || status?['enabled'] == false) {
       return const SizedBox.shrink();
-    if (error != null)
+    }
+    if (error != null) {
       return ListTile(
         title: const Text('签到暂时不可用'),
         subtitle: Text(panelError(context, error!)),
@@ -328,9 +340,32 @@ class _PanelCheckinCardState extends State<PanelCheckinCard> {
           child: const Text('重试'),
         ),
       );
+    }
     if (status == null) return const SizedBox.shrink();
     return Card(
+      margin: EdgeInsets.zero,
+      color: context.colorScheme.surface,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(
+          color: context.colorScheme.outlineVariant.withValues(alpha: .52),
+        ),
+      ),
       child: ListTile(
+        leading: MediaQuery.sizeOf(context).width < 365
+            ? null
+            : CircleAvatar(
+                radius: 17,
+                backgroundColor: context.colorScheme.primary.withValues(
+                  alpha: .09,
+                ),
+                child: Icon(
+                  Icons.event_available_outlined,
+                  color: context.colorScheme.primary,
+                  size: 18,
+                ),
+              ),
         title: const Text('每日签到'),
         subtitle: Text(
           '${status!['min_mb']}–${status!['max_mb']} MB · ${status!['today']}',

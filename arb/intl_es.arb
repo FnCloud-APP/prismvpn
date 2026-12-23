@@ -1,4 +1,8 @@
 {
+  "prismPreviewOnly": "Solo vista previa. Abre la versión normal para conectarte.",
+  "prismProxyFailed": "Error al configurar el proxy del sistema. Revisa los permisos de red.",
+  "prismListenerOnly": "Solo escucha local. Activa el control de red en los ajustes avanzados.",
+  "prismListenerFailed": "No se pudo iniciar el puerto de escucha o el túnel. Revisa los puertos y permisos.",
   "v2Required": "Obligatorio",
   "v2Submitted": "Enviado correctamente",
   "v2Copied": "Copiado",

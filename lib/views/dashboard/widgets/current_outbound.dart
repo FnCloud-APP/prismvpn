@@ -33,7 +33,8 @@ const _decorationTurn = 2 * math.pi / 12;
 
 /// The address the proxied traffic leaves by, next to the start button.
 class CurrentOutboundCard extends ConsumerStatefulWidget {
-  const CurrentOutboundCard({super.key});
+  const CurrentOutboundCard({super.key, this.detailsOnly = false});
+  final bool detailsOnly;
 
   @override
   ConsumerState<CurrentOutboundCard> createState() =>
@@ -70,6 +71,9 @@ class _CurrentOutboundCardState extends ConsumerState<CurrentOutboundCard>
       profilesProvider.select((state) => state.isNotEmpty),
     );
     final isStart = ref.watch(isStartProvider);
+    final preview = ref.watch(safeModeProvider);
+    final connection = ref.watch(connectionPhaseProvider);
+    final connected = connection.active;
     final suspended = isStart && ref.watch(suspendProvider);
     final entry = ref.watch(
       outboundIpProbeProvider.select((state) => state.entryOf(routedOutbound)),
@@ -88,56 +92,66 @@ class _CurrentOutboundCardState extends ConsumerState<CurrentOutboundCard>
     final appLocalizations = context.appLocalizations;
     final colorScheme = context.colorScheme;
     final colors = DashboardColors.of(context);
-    final (chipLabel, chipTone) = suspended
+    final (chipLabel, chipTone) = preview
+        ? (appLocalizations.safeMode, DashboardChipTone.idle)
+        : suspended
         ? (appLocalizations.suspended, DashboardChipTone.warn)
-        : isStart
+        : connected
         ? (appLocalizations.running, DashboardChipTone.ok)
+        : connection == ConnectionPhase.starting
+        ? (appLocalizations.connecting, DashboardChipTone.idle)
+        : isStart
+        ? (appLocalizations.disconnected, DashboardChipTone.warn)
         : (appLocalizations.notRunning, DashboardChipTone.idle);
+    final title = widget.detailsOnly
+        ? appLocalizations.outboundIp
+        : appLocalizations.status;
     return DashboardCard(
       padding: EdgeInsets.zero,
-      semanticLabel: appLocalizations.status,
+      semanticLabel: title,
       child: Stack(
         children: [
-          Positioned.fill(
-            child: ClipPath(
-              clipper: ShapeBorderClipper(
-                shape: AppShape.all(dashboardCardRadius(density)),
-                textDirection: Directionality.of(context),
-              ),
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  PositionedDirectional(
-                    end: metrics.decorationEnd,
-                    top: metrics.decorationTop,
-                    child: TweenAnimationBuilder<double>(
-                      tween: Tween(end: isStart ? 1 : 0),
-                      duration: context.motionDuration(_morphDuration),
-                      curve: Curves.easeOutBack,
-                      builder: (_, progress, _) => Transform.rotate(
-                        angle: _decorationTurn * progress,
-                        child: Transform.scale(
-                          scale: 1 + _decorationGrowth * progress,
-                          child: ShapeBadge(
-                            shape: MaterialShapes.cookie12Sided,
-                            color: Color.lerp(
-                              colors.tone,
-                              Color.alphaBlend(
-                                colorScheme.primary.withValues(alpha: 0.1),
-                                colors.card,
-                              ),
-                              progress.clamp(0, 1),
-                            )!,
-                            size: metrics.decorationSize,
+          if (!widget.detailsOnly)
+            Positioned.fill(
+              child: ClipPath(
+                clipper: ShapeBorderClipper(
+                  shape: AppShape.all(dashboardCardRadius(density)),
+                  textDirection: Directionality.of(context),
+                ),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    PositionedDirectional(
+                      end: metrics.decorationEnd,
+                      top: metrics.decorationTop,
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween(end: connected ? 1 : 0),
+                        duration: context.motionDuration(_morphDuration),
+                        curve: Curves.easeOutBack,
+                        builder: (_, progress, _) => Transform.rotate(
+                          angle: _decorationTurn * progress,
+                          child: Transform.scale(
+                            scale: 1 + _decorationGrowth * progress,
+                            child: ShapeBadge(
+                              shape: MaterialShapes.cookie12Sided,
+                              color: Color.lerp(
+                                colors.tone,
+                                Color.alphaBlend(
+                                  colorScheme.primary.withValues(alpha: 0.1),
+                                  colors.card,
+                                ),
+                                progress.clamp(0, 1),
+                              )!,
+                              size: metrics.decorationSize,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
           Padding(
             padding: metrics.padding,
             child: Row(
@@ -149,12 +163,12 @@ class _CurrentOutboundCardState extends ConsumerState<CurrentOutboundCard>
                     children: [
                       DashboardCardHeader(
                         glyph: AppGlyphs.status,
-                        title: appLocalizations.status,
+                        title: title,
                         leading: [
                           DashboardChip(
                             label: chipLabel,
                             tone: chipTone,
-                            dot: isStart,
+                            dot: connected,
                           ),
                         ],
                       ),
@@ -166,7 +180,7 @@ class _CurrentOutboundCardState extends ConsumerState<CurrentOutboundCard>
                         checking: phase == ProbePhase.probing || qualityLoading,
                         onRefresh: () => _refresh(ipInfo?.ip),
                         quality: quality,
-                        active: isStart,
+                        active: connected,
                         metrics: metrics,
                         large: !density.isDesktop,
                       ),
@@ -177,23 +191,24 @@ class _CurrentOutboundCardState extends ConsumerState<CurrentOutboundCard>
                       _Cells(
                         quality: quality,
                         loading: loading,
-                        active: isStart && !suspended,
+                        active: connected,
                         gap: metrics.cellGap,
                       ),
                     ],
                   ),
                 ),
-                SizedBox(
-                  width: metrics.buttonSlot,
-                  child: Center(
-                    child: _StartToggle(
-                      size: metrics.buttonSize,
-                      enabled: hasProfile,
-                      running: isStart,
-                      suspended: suspended,
+                if (!widget.detailsOnly)
+                  SizedBox(
+                    width: metrics.buttonSlot,
+                    child: Center(
+                      child: _StartToggle(
+                        size: metrics.buttonSize,
+                        enabled: hasProfile && (!preview || isStart),
+                        running: isStart,
+                        suspended: suspended,
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
           ),

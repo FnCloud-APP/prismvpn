@@ -11,6 +11,11 @@
 <div class="layout"><div>
 <section class="card"><h2>导入已有配置</h2><p>兼容 FnCloud 格式的 JSON 与 UTF-8 Base64。导入后修改，再导出到 PrismVPN 专属 OSS。</p><label for="import">配置内容</label><textarea id="import" placeholder="粘贴 JSON 或 Base64"></textarea><div class="buttons"><button id="importButton">导入配置</button><button class="secondary" id="fileButton">选择文件</button><input type="file" id="file" accept=".json,.txt" hidden></div></section>
 <section class="card"><h2>面板与公告</h2><label for="domains">面板地址 · 每行一个 HTTP / HTTPS 地址</label><textarea id="domains" placeholder="https://panel.example.com"></textarea><small>兼容带端口的 HTTP 地址；HTTPS 地址仍校验证书。</small><div class="grid"><div><label for="api">API 前缀</label><input id="api" value="api/v1"></div><div><label for="revision">配置修订号</label><input id="revision" type="number" min="0" step="1" value="1"></div></div><label for="announcement">公告</label><textarea id="announcement" placeholder="面板公告内容"></textarea></section>
+<section class="card"><h2>仪表盘</h2>
+<label for="checkinPopup">每日签到弹窗</label>
+<select id="checkinPopup"><option value="true">开启</option><option value="false">关闭</option></select>
+<small>控制首页签到卡片。关闭后仍可在账户内签到。实际奖励和领取资格由面板决定。</small>
+</section>
 <section class="card"><h2>账号商城</h2><p>独立 FnShop 商城的 HTTPS 地址，客户端内嵌网站并由网站处理登录、商品与结算。</p><label for="shopUrl">商城网址 · 与 V2Board 地址分开</label><input id="shopUrl" placeholder="https://shop.fnyun.us"><small>留空使用默认地址 https://shop.fnyun.us。自定义地址须使用有效证书，不要填写 /api/v1。</small></section>
 <section class="card"><h2>账户链接</h2><label for="inviteUrl">邀请注册地址 · invite_url</label><input id="inviteUrl" placeholder="https://v.fnyun.us"><label for="groupUrl">群组地址 · group_url</label><input id="groupUrl"><label for="clientUrl">客户端下载页 · client_url</label><input id="clientUrl"></section>
 <section class="card"><h2>应用内客服</h2><label for="crispId">Crisp Website ID（可选）</label><input id="crispId" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"><small>填写后在客户端内打开 Crisp 聊天；留空时使用原生工单客服。此处不是 API 密钥。</small></section>
@@ -52,6 +57,7 @@ function collect(){
  const crispId=$('crispId').value.trim();if(crispId&&!/^[a-zA-Z0-9-]{10,64}$/.test(crispId))throw Error('Crisp Website ID 格式不正确');
  const result={...extras,domain:[...new Set(domains)],api_path:api,revision,version,download,notes:$('notes').value};
  for(const [key,id] of [['invite_url','inviteUrl'],['group_url','groupUrl'],['client_url','clientUrl']]){const value=$(id).value.trim();if(value){https(value);result[key]=value}}
+ result.ui_control={...extras.ui_control,checkin_popup:$('checkinPopup').value==='true'};
  if(crispId)result.crisp_id=crispId;
  if(shopUrl)result.shop_url=shopUrl;
  if(Object.keys(hashes).length)result.download_sha256=hashes;
@@ -69,6 +75,7 @@ function fill(config){
  $('domains').value=domains.join('\n');$('api').value=config.api_path??'api/v1';$('revision').value=config.revision??0;
  $('announcement').value=config.home_notices?.find(item=>item.type==='marquee'&&(!item.platform||item.platform==='all'))?.content??(typeof config.marquee==='string'?config.marquee:config.marquee?.content??'');
  for(const [key,id] of [['invite_url','inviteUrl'],['group_url','groupUrl'],['client_url','clientUrl']])$(id).value=config[key]??'';
+ $('checkinPopup').value=[false,0,'0','false'].includes(config.ui_control?.checkin_popup)?'false':'true';
  $('crispId').value=config.crisp_id??'';
  $('notes').value=config.notes??'';$('shopUrl').value=config.shop_url??'';
  for(const key of platforms){$(key+'Version').value=config.version?.[key]??'';$(key+'Url').value=typeof config.download==='string'?config.download:config.download?.[key]??'';$(key+'Hash').value=config.download_sha256?.[key]??''}

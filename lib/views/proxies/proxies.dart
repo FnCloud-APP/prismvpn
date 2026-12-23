@@ -1,3 +1,4 @@
+import 'package:fl_clash/ui/prism_heading.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
@@ -176,6 +177,10 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
       ],
       menuItems: picker ? const [] : _buildMenuItems(context, style),
       title: context.appLocalizations.proxies,
+      titleWidget: PrismHeading(
+        context.appLocalizations.v2ChooseNode,
+        AppGlyphs.proxies,
+      ),
       searchState: AppBarSearchState(onSearch: _onSearch),
       body: switch (picker ? ProxiesType.tab : style.type) {
         ProxiesType.tab => _tabView,

@@ -1,3 +1,4 @@
+import 'package:fl_clash/ui/prism_heading.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/l10n/l10n.dart';
@@ -36,36 +37,27 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     );
   }
 
-  Widget _getOtherList(bool enableDeveloperMode) {
-    return generateSection(
-      title: context.appLocalizations.other,
-      items: [
-        const _DisclaimerItem(),
-        if (enableDeveloperMode) const _DeveloperItem(),
-        const _InfoItem(),
-      ],
-    );
-  }
-
-  Widget _getSettingList() {
-    final appLocalizations = context.appLocalizations;
-    return generateSection(
-      title: appLocalizations.settings,
-      items: [
-        const _LocaleItem(),
-        const _ThemeItem(),
-        const _BackupItem(),
-        if (system.isDesktop) const _HotkeyItem(),
-        if (system.isAndroid) const _AccessItem(),
-        const _AdvancedConfigItem(),
-        const _CustomResourcesItem(),
-        const _GeneralItem(),
-      ],
-      footer: [
-        if (system.isAndroid) appLocalizations.accessControlDesc,
-        appLocalizations.advancedConfigDesc,
-        appLocalizations.customProfileResourcesDesc,
-      ].join('\n'),
+  Widget _shortcuts(List<NavigationItem> items) {
+    if (items.isEmpty) return const SizedBox.shrink();
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns =
+            (constraints.maxWidth / MediaQuery.textScalerOf(context).scale(264))
+                .floor()
+                .clamp(1, 3);
+        final width = (constraints.maxWidth - 12 * (columns - 1)) / columns;
+        return Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            for (final entry in items)
+              SizedBox(
+                width: width,
+                child: _ToolsGroup(children: [_buildNavigationMenuItem(entry)]),
+              ),
+          ],
+        );
+      },
     );
   }
 
@@ -74,28 +66,63 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     final developerMode = ref.watch(
       appSettingProvider.select((state) => state.developerMode),
     );
+    final l = context.appLocalizations;
     final items = [
       Consumer(
-        builder: (_, ref, _) {
-          final state = ref.watch(moreToolsSelectorStateProvider);
-          if (state.navigationItems.isEmpty) {
-            return Container();
-          }
-          return generateSection(
-            items: state.navigationItems.map(_buildNavigationMenuItem),
-          );
-        },
+        builder: (_, ref, _) => _shortcuts(
+          ref.watch(moreToolsSelectorStateProvider).navigationItems.toList(),
+        ),
       ),
-      _getSettingList(),
-      _getOtherList(developerMode),
+      _ToolsGroup(
+        title: l.settings,
+        children: const [_AppearanceMode(), _ThemeItem(), _LocaleItem()],
+      ),
+      _ToolsGroup(
+        title: l.system,
+        children: [
+          const _GeneralItem(),
+          const _BackupItem(),
+          if (system.isDesktop) const _HotkeyItem(),
+          if (system.isAndroid) const _AccessItem(),
+          const _AdvancedConfigItem(),
+          const _CustomResourcesItem(),
+        ],
+      ),
+      ListFooter(
+        text: [
+          if (system.isAndroid) l.accessControlDesc,
+          l.advancedConfigDesc,
+          l.customProfileResourcesDesc,
+        ].join('\n'),
+      ),
+      _ToolsGroup(
+        title: l.other,
+        children: [
+          const _DisclaimerItem(),
+          if (developerMode) const _DeveloperItem(),
+          const _InfoItem(),
+        ],
+      ),
+      const SizedBox(height: 12),
     ];
     return CommonScaffold(
       title: context.appLocalizations.tools,
+      titleWidget: PrismHeading(
+        context.appLocalizations.tools,
+        AppGlyphs.tools,
+      ),
+      backgroundColor: context.colorScheme.surface,
       body: Builder(
         builder: (context) => ListView.builder(
           key: toolsStoreKey,
           itemCount: items.length,
-          itemBuilder: (_, index) => items[index],
+          itemBuilder: (_, index) => Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1160),
+              child: SizedBox(width: double.infinity, child: items[index]),
+            ),
+          ),
           padding: EdgeInsets.only(
             left: 16,
             right: 16,
@@ -103,6 +130,94 @@ class _ToolViewState extends ConsumerState<ToolsView> {
             bottom: 20 + context.bottomInset,
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _ToolsGroup extends StatelessWidget {
+  const _ToolsGroup({this.title, required this.children});
+  final String? title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    return Padding(
+      padding: EdgeInsets.only(top: title == null ? 0 : 18),
+      child: Material(
+        clipBehavior: Clip.antiAlias,
+        color: scheme.surface,
+        shape: AppShape.all(18).copyWith(
+          side: BorderSide(color: scheme.outlineVariant.withValues(alpha: .58)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (title != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 6),
+                child: Text(
+                  title!,
+                  style: AppTextStyle.headline.of(context, emphasized: true),
+                ),
+              ),
+            for (final (i, child) in children.indexed) ...[
+              if (i != 0)
+                Divider(
+                  indent: 16,
+                  endIndent: 16,
+                  height: 1,
+                  thickness: .7,
+                  color: scheme.outlineVariant.withValues(alpha: .42),
+                ),
+              child,
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AppearanceMode extends ConsumerWidget {
+  const _AppearanceMode();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.appLocalizations;
+    final mode = ref.watch(themeSettingProvider.select((s) => s.themeMode));
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Wrap(
+        spacing: 12,
+        runSpacing: 10,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        alignment: WrapAlignment.spaceBetween,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 16,
+            children: [
+              const GlyphIcon(AppGlyphs.sun),
+              Flexible(child: Text(l.themeMode, style: context.listTitleStyle)),
+            ],
+          ),
+          SizedBox(
+            width: MediaQuery.textScalerOf(context).scale(290),
+            child: SegmentedControl<ThemeMode>(
+              segments: [
+                (ThemeMode.system, l.auto),
+                (ThemeMode.light, l.light),
+                (ThemeMode.dark, l.dark),
+              ],
+              value: mode,
+              onChanged: (value) => ref
+                  .read(themeSettingProvider.notifier)
+                  .update((state) => state.copyWith(themeMode: value)),
+            ),
+          ),
+        ],
       ),
     );
   }

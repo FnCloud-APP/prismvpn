@@ -41,6 +41,33 @@ ProxyState _state({required bool isStart}) {
 }
 
 void main() {
+  test(
+    'only the latest confirmed OS settings can be shown as connected',
+    () async {
+      final proxy = _FakeProxy();
+      final queue = SystemProxyQueue(proxy);
+      final target = _state(isStart: true);
+      proxy.held = Future.value(false);
+      await queue.apply(target);
+      expect(queue.result.value, (target: target, success: false));
+      proxy.failure = StateError('unavailable');
+      await queue.apply(target);
+      expect(queue.result.value?.success, false);
+      await queue.apply(target);
+      expect(queue.result.value, (target: target, success: true));
+      final inFlight = Completer<bool>();
+      proxy.held = inFlight.future;
+      final change = queue.apply(target.copyWith(port: 8901));
+      await pumpEventQueue();
+      expect(queue.result.value, isNull);
+      final stop = queue.apply(_state(isStart: false));
+      inFlight.complete(true);
+      await change;
+      await stop;
+      expect(queue.result.value, isNull);
+    },
+  );
+
   test('applies changes in the order they come', () async {
     final proxy = _FakeProxy();
     final queue = SystemProxyQueue(proxy);

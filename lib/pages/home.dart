@@ -91,18 +91,22 @@ class _HomeShell extends ConsumerWidget {
                   child: AnimatedVisibility.bottomNavigation(
                     visible: isMobile && floating,
                     child: _NavigationPadding(
-                      child: NavigationDock(
-                        destinations: [
-                          for (final item in navigationItems)
-                            NavigationDockDestination(
-                              glyph: item.glyph,
-                              label: item.label.label,
-                            ),
-                        ],
-                        selectedIndex: state.currentIndex,
-                        onSelected: (index) {
-                          _handleToPage(navigationItems[index].label, ref);
-                        },
+                      child: LiquidGlassScope(
+                        enabled: LiquidGlassScope.dockOf(context),
+                        quality: LiquidGlassScope.qualityOf(context),
+                        child: NavigationDock(
+                          destinations: [
+                            for (final item in navigationItems)
+                              NavigationDockDestination(
+                                glyph: item.glyph,
+                                label: item.label.label,
+                              ),
+                          ],
+                          selectedIndex: state.currentIndex,
+                          onSelected: (index) {
+                            _handleToPage(navigationItems[index].label, ref);
+                          },
+                        ),
                       ),
                     ),
                   ),

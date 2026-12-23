@@ -10,6 +10,42 @@ import '../helpers/test_app.dart';
 class _Controller extends Mock implements PanelController {}
 
 void main() {
+  for (final width in [390.0, 1080.0]) {
+    testWidgets('order history adapts and searches locally at $width', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 920);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final controller = _Controller();
+      when(() => controller.orders()).thenAnswer(
+        (_) async => const [
+          PanelOrder('SO-123', 'Basic', 'month_price', 1000, 0),
+          PanelOrder('SO-456', 'Plus', 'year_price', 2500, 3),
+        ],
+      );
+      await tester.pumpWidget(
+        TestApp(
+          wrapInProviderScope: true,
+          child: PanelOrders(controller: controller),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final y = tester.getTopLeft(find.text('Basic')).dy;
+      expect(
+        tester.getTopLeft(find.text('Plus')).dy,
+        width >= 760 ? equals(y) : greaterThan(y),
+      );
+      await tester.enterText(find.byType(EditableText).first, 'so-456');
+      await tester.pumpAndSettle();
+      expect(find.text('Basic'), findsNothing);
+      expect(find.text('Plus'), findsOneWidget);
+      verify(() => controller.orders()).called(1);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('period switching shows only available plans and prices', (
     tester,
   ) async {
@@ -63,9 +99,10 @@ void main() {
       await tester.pumpAndSettle();
       if (width >= 1080) {
         final y = tester.getTopLeft(find.text('Plan 0')).dy;
-        for (var i = 1; i < 4; i++) {
+        for (var i = 1; i < 3; i++) {
           expect(tester.getTopLeft(find.text('Plan $i')).dy, y);
         }
+        expect(tester.getTopLeft(find.text('Plan 3')).dy, greaterThan(y));
       }
       await tester.tap(find.byType(ChoiceChip).last);
       await tester.pumpAndSettle();

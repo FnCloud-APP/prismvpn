@@ -83,14 +83,12 @@ class _PanelStoreState extends State<PanelStore> {
         return LayoutBuilder(
           builder: (context, constraints) {
             final width = constraints.maxWidth - 32;
-            final columns = width >= 900
-                ? 4
-                : width >= 650
+            final columns = width >= 850
                 ? 3
-                : width >= 420
+                : width >= 550
                 ? 2
                 : 1;
-            final cardWidth = (width - 24 * (columns - 1)) / columns;
+            final cardWidth = (width - 16 * (columns - 1)) / columns;
             return SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(
                 16,
@@ -101,22 +99,34 @@ class _PanelStoreState extends State<PanelStore> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    context.appLocalizations.v2Plans,
-                    style: AppTextStyle.title1.of(context, emphasized: true),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          context.appLocalizations.v2Plans,
+                          style: AppTextStyle.headline.of(
+                            context,
+                            emphasized: true,
+                          ),
+                        ),
+                      ),
+                      if (widget.controller.session case final session?)
+                        Flexible(
+                          child: Text(
+                            session.email,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyle.footnote
+                                .of(context)
+                                .copyWith(
+                                  color: context.colorScheme.onSurfaceVariant,
+                                ),
+                          ),
+                        ),
+                    ],
                   ),
-                  if (widget.controller.session case final session?) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      session.email,
-                      style: AppTextStyle.subheadline
-                          .of(context)
-                          .copyWith(color: context.colorScheme.primary),
-                    ),
-                  ],
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 10),
                   Wrap(
-                    alignment: WrapAlignment.center,
+                    alignment: WrapAlignment.start,
                     spacing: 8,
                     runSpacing: 12,
                     children: [
@@ -128,29 +138,29 @@ class _PanelStoreState extends State<PanelStore> {
                             alignment: Alignment.topCenter,
                             children: [
                               ChoiceChip(
+                                shape: const StadiumBorder(),
                                 showCheckmark: false,
-                                selectedColor:
-                                    context.colorScheme.primaryContainer,
+                                selectedColor: context.colorScheme.primary,
                                 side: BorderSide(
                                   color: selected == period
                                       ? context.colorScheme.primary
                                       : context.colorScheme.outlineVariant,
-                                  width: selected == period ? 2 : 1.5,
+                                  width: 1,
                                 ),
                                 padding: const EdgeInsets.symmetric(
-                                  vertical: 12,
-                                  horizontal: 10,
+                                  vertical: 2,
+                                  horizontal: 4,
                                 ),
                                 label: SizedBox(
                                   width: 76,
                                   child: Text(
                                     panelPeriod(context, period),
                                     textAlign: TextAlign.center,
-                                    style: AppTextStyle.headline
-                                        .of(context)
+                                    style: AppTextStyle.subheadline
+                                        .of(context, emphasized: true)
                                         .copyWith(
                                           color: selected == period
-                                              ? context.colorScheme.primary
+                                              ? context.colorScheme.onPrimary
                                               : context.colorScheme.onSurface,
                                         ),
                                   ),
@@ -170,12 +180,7 @@ class _PanelStoreState extends State<PanelStore> {
                                     child: _StoreBadge(
                                       label:
                                           '${context.appLocalizations.v2SavingUpTo} $saving%',
-                                      color: const [
-                                        Color(0xFF8B5CF6),
-                                        Color(0xFF0DBB8A),
-                                        Color(0xFF06B6D4),
-                                        Color(0xFFEC4899),
-                                      ][periods.indexOf(period) % 4],
+                                      color: context.colorScheme.primary,
                                     ),
                                   ),
                                 ),
@@ -184,11 +189,11 @@ class _PanelStoreState extends State<PanelStore> {
                         ),
                     ],
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 12),
                   if (available.isEmpty) Text(context.appLocalizations.v2Empty),
                   Wrap(
-                    spacing: 24,
-                    runSpacing: 24,
+                    spacing: 16,
+                    runSpacing: 16,
                     children: [
                       for (final plan in available)
                         SizedBox(
@@ -206,6 +211,8 @@ class _PanelStoreState extends State<PanelStore> {
                                 available.length > 1 &&
                                 plan.id == available[1].id,
                             period: selected!,
+                            onPeriodChanged: (period) =>
+                                setState(() => _selectedPeriod = period),
                             controller: widget.controller,
                             onBusyChanged: _purchaseChanged,
                             purchaseEnabled: !_purchasing,
@@ -230,6 +237,7 @@ class _PlanCard extends StatefulWidget {
   final List<Color>? colors;
   final bool featured;
   final String period;
+  final ValueChanged<String> onPeriodChanged;
   final ValueChanged<bool> onBusyChanged;
   final bool purchaseEnabled;
   final PanelController controller;
@@ -239,6 +247,7 @@ class _PlanCard extends StatefulWidget {
     this.colors,
     required this.featured,
     required this.period,
+    required this.onPeriodChanged,
     required this.onBusyChanged,
     required this.purchaseEnabled,
     required this.controller,
@@ -281,16 +290,10 @@ class _PlanCardState extends State<_PlanCard> {
     final l = context.appLocalizations;
     final blue = context.colorScheme.primary;
     final colors = widget.colors;
-    final onCard = colors == null
-        ? context.colorScheme.onSurface
-        : colors
-                      .map((color) => color.computeLuminance())
-                      .reduce((a, b) => a + b) /
-                  colors.length <
-              .45
-        ? Colors.white
-        : const Color(0xFF171717);
-    final accent = colors == null ? blue : onCard;
+    final onCard = context.colorScheme.onSurface;
+    final accent = blue;
+    final surface = context.colorScheme.surface;
+    final tones = colors != null && colors.length >= 2 ? colors : [blue, blue];
     final months = _months(widget.period);
     final saving = _maxSaving([widget.plan], widget.period) ?? 0;
     return Padding(
@@ -303,31 +306,27 @@ class _PlanCardState extends State<_PlanCard> {
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: ShapeDecoration(
-              gradient: colors == null
-                  ? null
-                  : LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: colors,
+              gradient: RadialGradient(
+                center: const Alignment(.88, -.42),
+                radius: .92,
+                colors: [
+                  for (final tone in tones)
+                    Color.alphaBlend(
+                      tone.withValues(alpha: widget.featured ? .15 : .045),
+                      surface,
                     ),
-              color: colors != null
-                  ? null
-                  : context.colorScheme.surfaceContainerLow,
-              shape: AppShape.xl.copyWith(
+                  surface,
+                ],
+              ),
+              shape: AppShape.all(22).copyWith(
                 side: BorderSide(
                   color: widget.featured
-                      ? blue
-                      : context.colorScheme.outlineVariant,
-                  width: 1.5,
+                      ? blue.withValues(alpha: .42)
+                      : context.colorScheme.outlineVariant.withValues(
+                          alpha: .6,
+                        ),
                 ),
               ),
-              shadows: [
-                BoxShadow(
-                  color: const Color(0xFF000000).withValues(alpha: .10),
-                  offset: const Offset(0, 3),
-                  blurRadius: 4,
-                ),
-              ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -343,22 +342,6 @@ class _PlanCardState extends State<_PlanCard> {
                         .copyWith(color: onCard),
                   ),
                 ),
-                Text(
-                  '${widget.plan.trafficGb} GB',
-                  style: AppTextStyle.title2
-                      .of(context, emphasized: true)
-                      .copyWith(color: accent),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  l.v2Usage,
-                  style: AppTextStyle.footnote
-                      .of(context)
-                      .copyWith(color: onCard.withValues(alpha: .75)),
-                ),
-                const SizedBox(height: 8),
-                Divider(color: onCard.withValues(alpha: .18)),
-                const SizedBox(height: 8),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
@@ -382,6 +365,47 @@ class _PlanCardState extends State<_PlanCard> {
                     ],
                   ),
                 ),
+                if (widget.plan.prices.length > 1) ...[
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final period in PanelPlan.periods)
+                        if (widget.plan.prices[period] case final price?)
+                          TextButton(
+                            onPressed: widget.purchaseEnabled && !_busy
+                                ? () => widget.onPeriodChanged(period)
+                                : null,
+                            style: TextButton.styleFrom(
+                              backgroundColor: period == widget.period
+                                  ? blue
+                                  : context.colorScheme.surface,
+                              foregroundColor: period == widget.period
+                                  ? context.colorScheme.onPrimary
+                                  : onCard,
+                              side: BorderSide(
+                                color: onCard.withValues(alpha: .09),
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
+                              minimumSize: const Size(0, 34),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              shape: const StadiumBorder(),
+                            ),
+                            child: Text(
+                              '${panelPeriod(context, period)} ${panelMoney(price)}',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                    ],
+                  ),
+                ],
                 if (months != null && months > 1) ...[
                   const SizedBox(height: 6),
                   Text(
@@ -394,31 +418,37 @@ class _PlanCardState extends State<_PlanCard> {
                     saving > 0 ? '${l.v2Saving} $saving%' : '',
                     style: AppTextStyle.caption1
                         .of(context)
-                        .copyWith(
-                          color: colors == null
-                              ? const Color(0xFF0AA975)
-                              : onCard,
-                        ),
+                        .copyWith(color: accent),
                   ),
                 ],
-                const SizedBox(height: 12),
-                FilledButton(
+                const SizedBox(height: 14),
+                Divider(color: onCard.withValues(alpha: .1)),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    GlyphIcon(AppGlyphs.checkCircle, size: 16, color: accent),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        '${l.totalTraffic} · ${widget.plan.trafficGb} GB',
+                        style: AppTextStyle.subheadline.of(context),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 22),
+                FilledButton.icon(
+                  icon: const GlyphIcon(AppGlyphs.resources, size: 17),
                   style: FilledButton.styleFrom(
                     shape: AppShape.full,
                     padding: const EdgeInsets.symmetric(vertical: 16),
-                    backgroundColor: colors == null
-                        ? context.colorScheme.primary
-                        : onCard,
-                    foregroundColor: colors == null
-                        ? context.colorScheme.onPrimary
-                        : (onCard == Colors.white
-                              ? const Color(0xFF171717)
-                              : Colors.white),
+                    backgroundColor: blue,
+                    foregroundColor: context.colorScheme.onPrimary,
                   ),
                   onPressed: _busy || !widget.purchaseEnabled ? null : _buy,
-                  child: Text(
+                  label: Text(
                     _busy ? l.loading : l.v2Buy,
-                    style: AppTextStyle.headline.of(context),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                 ),
                 if (_error != null)
@@ -455,7 +485,7 @@ class _StoreBadge extends StatelessWidget {
       label,
       style: AppTextStyle.caption1
           .of(context, emphasized: true)
-          .copyWith(color: const Color(0xFFFFFFFF)),
+          .copyWith(color: context.colorScheme.onPrimary),
     ),
   );
 }
@@ -492,6 +522,7 @@ class PanelOrders extends StatefulWidget {
 
 class _PanelOrdersState extends State<PanelOrders> {
   late Future<List<PanelOrder>> _orders;
+  String _query = '';
   @override
   void initState() {
     super.initState();
@@ -521,103 +552,77 @@ class _PanelOrdersState extends State<PanelOrders> {
         if (snapshot.data!.isEmpty) {
           return Center(child: Text(context.appLocalizations.v2Empty));
         }
+        final filtered = snapshot.data!.where((order) {
+          return [
+            order.tradeNo,
+            order.planName,
+            panelPeriod(context, order.period),
+            panelOrderStatus(context, order.status),
+            panelMoney(order.amount),
+          ].any((value) => value.toLowerCase().contains(_query));
+        }).toList();
         return Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1120),
-            child: ListView.separated(
-              padding: EdgeInsets.fromLTRB(
-                20,
-                context.sectionsTopPadding + 12,
-                20,
-                24 + context.bottomInset,
-              ),
-              itemCount: snapshot.data!.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 16),
-              itemBuilder: (context, index) {
-                final order = snapshot.data![index];
-                return PrismAccountCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const PrismAccountIcon(AppGlyphs.profiles),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  order.planName,
-                                  style: AppTextStyle.headline.of(context),
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  panelPeriod(context, order.period),
-                                  style: AppTextStyle.footnote.of(context),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 18),
-                      SelectableText(
-                        order.tradeNo,
-                        style: AppTextStyle.caption1
-                            .of(context)
-                            .copyWith(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant,
-                            ),
-                      ),
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 12),
-                        child: Divider(height: 1),
-                      ),
-                      Wrap(
-                        spacing: 20,
-                        runSpacing: 12,
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            panelMoney(order.amount),
-                            style: AppTextStyle.title2.of(
-                              context,
-                              emphasized: true,
-                            ),
-                          ),
-                          PrismAccountStatus(
-                            panelOrderStatus(context, order.status),
-                            success: order.status == 3,
-                            pending: order.status == 0 || order.status == 1,
-                          ),
-                          OutlinedButton(
-                            onPressed: () async {
-                              await Navigator.of(context).push<void>(
-                                MaterialPageRoute(
-                                  builder: (_) => PanelPaymentPage(
-                                    controller: widget.controller,
-                                    tradeNo: order.tradeNo,
-                                  ),
-                                ),
-                              );
-                              if (mounted) _reload();
-                            },
-                            child: Text(
-                              order.status == 0
-                                  ? context.appLocalizations.v2Pay
-                                  : context.appLocalizations.view,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final columns = constraints.maxWidth >= 760 ? 2 : 1;
+                return ListView.separated(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    context.sectionsTopPadding + 12,
+                    20,
+                    24 + context.bottomInset,
                   ),
+                  itemCount:
+                      1 +
+                      (filtered.isEmpty
+                          ? 1
+                          : (filtered.length / columns).ceil()),
+                  separatorBuilder: (_, _) => const SizedBox(height: 16),
+                  itemBuilder: (context, row) {
+                    if (row == 0) {
+                      return Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 380),
+                          child: SearchField(
+                            fill: context.colorScheme.onSurface.withValues(
+                              alpha: .045,
+                            ),
+                            onChanged: (value) => setState(
+                              () => _query = value.trim().toLowerCase(),
+                            ),
+                          ),
+                        ),
+                      );
+                    }
+                    if (filtered.isEmpty) {
+                      return Center(
+                        child: Text(context.appLocalizations.v2Empty),
+                      );
+                    }
+                    final start = (row - 1) * columns;
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 16,
+                      children: [
+                        for (
+                          int index = start;
+                          index < start + columns;
+                          index++
+                        )
+                          Expanded(
+                            child: index < filtered.length
+                                ? _orderCard(context, filtered[index])
+                                : const SizedBox.shrink(),
+                          ),
+                      ],
+                    );
+                  },
                 );
               },
             ),
@@ -626,4 +631,86 @@ class _PanelOrdersState extends State<PanelOrders> {
       },
     ),
   );
+
+  Widget _orderCard(BuildContext context, PanelOrder order) {
+    return PrismAccountCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      order.planName,
+                      style: AppTextStyle.headline.of(
+                        context,
+                        emphasized: true,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      panelPeriod(context, order.period),
+                      style: AppTextStyle.footnote.of(context),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          SelectableText(
+            order.tradeNo,
+            style: AppTextStyle.caption1
+                .of(context)
+                .copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: Divider(height: 1),
+          ),
+          Wrap(
+            spacing: 20,
+            runSpacing: 12,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                panelMoney(order.amount),
+                style: AppTextStyle.title2.of(context, emphasized: true),
+              ),
+              PrismAccountStatus(
+                panelOrderStatus(context, order.status),
+                success: order.status == 3,
+                pending: order.status == 0 || order.status == 1,
+              ),
+              OutlinedButton(
+                onPressed: () async {
+                  await Navigator.of(context).push<void>(
+                    MaterialPageRoute(
+                      builder: (_) => PanelPaymentPage(
+                        controller: widget.controller,
+                        tradeNo: order.tradeNo,
+                      ),
+                    ),
+                  );
+                  if (mounted) _reload();
+                },
+                child: Text(
+                  order.status == 0
+                      ? context.appLocalizations.v2Pay
+                      : context.appLocalizations.view,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }

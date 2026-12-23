@@ -16,7 +16,7 @@ class _ProxyManagerState extends ConsumerState<ProxyManager> {
   @override
   void initState() {
     super.initState();
-    ref.listenManual(proxyStateProvider, (prev, next) {
+    ref.listenManual(listenerProxyProvider, (prev, next) {
       if (prev != next) {
         systemProxyQueue?.apply(next);
       }

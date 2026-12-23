@@ -1031,6 +1031,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "pressKeyboard": MessageLookupByLibrary.simpleMessage("请按下组合键"),
     "preview": MessageLookupByLibrary.simpleMessage("预览"),
     "previousMatch": MessageLookupByLibrary.simpleMessage("上一个匹配"),
+    "prismListenerFailed": MessageLookupByLibrary.simpleMessage(
+      "监听端口或虚拟网卡启动失败，请检查端口和权限",
+    ),
+    "prismListenerOnly": MessageLookupByLibrary.simpleMessage(
+      "仅本地监听，请在进阶配置中开启网络接管",
+    ),
+    "prismPreviewOnly": MessageLookupByLibrary.simpleMessage(
+      "安全模式仅供预览，联网请打开普通版",
+    ),
+    "prismProxyFailed": MessageLookupByLibrary.simpleMessage(
+      "系统代理设置失败，请检查网络权限",
+    ),
     "privateKey": MessageLookupByLibrary.simpleMessage("私钥"),
     "privateKeyPassphrase": MessageLookupByLibrary.simpleMessage("私钥密码"),
     "process": MessageLookupByLibrary.simpleMessage("进程"),

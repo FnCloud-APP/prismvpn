@@ -1113,6 +1113,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "pressKeyboard": MessageLookupByLibrary.simpleMessage("키 조합을 누르세요"),
     "preview": MessageLookupByLibrary.simpleMessage("미리보기"),
     "previousMatch": MessageLookupByLibrary.simpleMessage("이전 결과"),
+    "prismListenerFailed": MessageLookupByLibrary.simpleMessage(
+      "리스너 또는 터널을 시작할 수 없습니다. 포트 및 권한을 확인하세요.",
+    ),
+    "prismListenerOnly": MessageLookupByLibrary.simpleMessage(
+      "로컬 연결만 가능합니다. 고급 설정에서 네트워크 제어를 켜세요.",
+    ),
+    "prismPreviewOnly": MessageLookupByLibrary.simpleMessage(
+      "미리 보기 전용입니다. 연결하려면 일반 버전을 여세요.",
+    ),
+    "prismProxyFailed": MessageLookupByLibrary.simpleMessage(
+      "시스템 프록시를 설정하지 못했습니다. 네트워크 권한을 확인하세요.",
+    ),
     "privateKey": MessageLookupByLibrary.simpleMessage("개인 키"),
     "privateKeyPassphrase": MessageLookupByLibrary.simpleMessage("개인 키 암호"),
     "process": MessageLookupByLibrary.simpleMessage("프로세스"),

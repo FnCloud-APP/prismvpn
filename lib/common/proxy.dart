@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/print.dart';
 import 'package:fl_clash/common/system.dart';
@@ -9,11 +10,15 @@ final proxy = system.isDesktop && !safeModeBuild ? Proxy() : null;
 
 final systemProxyQueue = proxy == null ? null : SystemProxyQueue(proxy!);
 
+typedef ProxyResult = ({ProxyState target, bool success});
+
 /// Exit's stop goes through the same queue as every other change, so a start
 /// still waiting behind a slow call cannot turn the proxy back on after it.
 /// A stop also clears settings someone else made, so it only undoes a start
 /// of this run.
 class SystemProxyQueue {
+  final result = ValueNotifier<ProxyResult?>(null);
+  int _request = 0;
   final Proxy _proxy;
   Future<void> _tail = Future.value();
   bool _closed = false;
@@ -22,14 +27,22 @@ class SystemProxyQueue {
   SystemProxyQueue(this._proxy);
 
   Future<void> apply(ProxyState state) {
+    final request = ++_request;
     return _enqueue(() async {
+      result.value = null;
       if (_closed) {
         return;
       }
       if (state.isStart && state.systemProxy) {
         _applied = true;
-        if (!await _proxy.startProxy(state.port, state.bassDomain)) {
-          _logFailure();
+        var success = false;
+        try {
+          success = await _proxy.startProxy(state.port, state.bassDomain);
+          if (!success) _logFailure();
+        } finally {
+          if (!_closed && request == _request) {
+            result.value = (target: state, success: success);
+          }
         }
       } else {
         await _stop();
@@ -39,7 +52,10 @@ class SystemProxyQueue {
 
   Future<void> close() {
     _closed = true;
-    return _enqueue(_stop);
+    return _enqueue(() async {
+      result.value = null;
+      await _stop();
+    });
   }
 
   Future<void> _stop() async {

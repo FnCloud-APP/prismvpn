@@ -60,25 +60,25 @@ class ProxyCard extends ConsumerWidget {
 
   Measure get measure => globalState.measure;
 
-  Widget _buildProxyNameText(BuildContext context) {
+  Widget _buildProxyNameText(BuildContext context, String name) {
     if (type == ProxyCardType.compact) {
       return SizedBox(
         height: measure.textHeight(AppTextStyle.subheadline) * 1,
         child: EmojiText(
-          proxy.name,
+          name,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: AppTextStyle.subheadline.of(context),
+          style: AppTextStyle.subheadline.of(context, emphasized: true),
         ),
       );
     } else {
       return SizedBox(
         height: measure.textHeight(AppTextStyle.subheadline) * 2,
         child: EmojiText(
-          proxy.name,
+          name,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: AppTextStyle.subheadline.of(context),
+          style: AppTextStyle.subheadline.of(context, emphasized: true),
         ),
       );
     }
@@ -142,7 +142,8 @@ class ProxyCard extends ConsumerWidget {
       testUrl: testUrl,
       alignment: isLoose ? Alignment.centerLeft : Alignment.centerRight,
     );
-    final proxyNameText = _buildProxyNameText(context);
+    final (flag, label) = splitNodeLabel(proxy.name);
+    final proxyNameText = _buildProxyNameText(context, label);
     final typeStyle = AppTextStyle.footnote
         .of(context)
         .copyWith(
@@ -203,31 +204,52 @@ class ProxyCard extends ConsumerWidget {
             addable: _isAddableToLocal(proxy, isCustomProfile: isCustomProfile),
           ),
           child: CommonCard(
-            radius: AppCorner.lg,
+            radius: 18,
             enterActionsOnRight: true,
             key: key,
             onPressed: () => _handleSelect(ref),
             isSelected: inUse,
             child: Container(
               alignment: Alignment.centerLeft,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
+              decoration: BoxDecoration(
+                color: inUse
+                    ? context.colorScheme.primary.withValues(alpha: .065)
+                    : null,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: inUse
+                      ? context.colorScheme.primary.withValues(alpha: .42)
+                      : context.colorScheme.outlineVariant.withValues(
+                          alpha: .48,
+                        ),
+                ),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Row(
+                spacing: 10,
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 4,
-                    children: [
-                      Expanded(child: proxyNameText),
-                      if (pinned)
-                        SelectionBadge.preferred(inUse: inUse)
-                      else if (inUse)
-                        const SelectionBadge(),
-                    ],
+                  if (flag != null) NodeFlag(flag),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 4,
+                          children: [
+                            Expanded(child: proxyNameText),
+                            if (pinned)
+                              SelectionBadge.preferred(inUse: inUse)
+                            else if (inUse)
+                              const SelectionBadge(),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        details,
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 8),
-                  details,
                 ],
               ),
             ),
@@ -414,4 +436,24 @@ class _DelayTextState extends ConsumerState<_DelayText> {
       ),
     );
   }
+}
+
+final _leadingFlag = RegExp(r'^[\u{1F1E6}-\u{1F1FF}]{2}', unicode: true);
+(String?, String) splitNodeLabel(String name) {
+  final flag = _leadingFlag.firstMatch(name)?.group(0);
+  if (flag == null) return (null, name);
+  final label = name.substring(flag.length).trimLeft();
+  return label.isEmpty ? (null, name) : (flag, label);
+}
+
+class NodeFlag extends StatelessWidget {
+  const NodeFlag(this.flag, {super.key});
+  final String flag;
+  @override
+  Widget build(BuildContext context) => ClipOval(
+    child: SizedBox.square(
+      dimension: 28,
+      child: FittedBox(fit: BoxFit.cover, child: EmojiText(flag)),
+    ),
+  );
 }

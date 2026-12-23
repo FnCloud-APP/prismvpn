@@ -38,12 +38,42 @@ Widget _closeButtonIcon(BuildContext context) =>
 /// A rebuilt ThemeData never equals the last, and ThemeCrossFade fades on that.
 final _appThemes = <Brightness, ({Object inputs, ThemeData theme})>{};
 
+// Keep the chosen accent and the user's tinted / monochrome palettes.
+// Use neutral paper and ink for the default Prism surfaces on both devices.
+ColorScheme _prismSurfaces(ColorScheme source, ColorStyle style) {
+  if (style != ColorStyle.vivid || source.surface == Colors.black) {
+    return source;
+  }
+  final dark = source.brightness == Brightness.dark;
+  return source.copyWith(
+    surface: dark ? const Color(0xff0b0b0c) : Colors.white,
+    surfaceBright: dark ? const Color(0xff252527) : Colors.white,
+    surfaceContainerLowest: dark ? const Color(0xff09090a) : Colors.white,
+    surfaceContainerLow: dark
+        ? const Color(0xff101012)
+        : const Color(0xfffcfcfd),
+    surfaceContainer: dark ? const Color(0xff151517) : const Color(0xfff9f9fa),
+    surfaceContainerHigh: dark
+        ? const Color(0xff202023)
+        : const Color(0xfff4f4f6),
+    surfaceContainerHighest: dark
+        ? const Color(0xff29292c)
+        : const Color(0xffefeff2),
+    outlineVariant: dark ? const Color(0xff343438) : const Color(0xffdedee3),
+    onSurface: dark ? const Color(0xfff6f6f7) : const Color(0xff19191c),
+    onSurfaceVariant: dark ? const Color(0xffaeafb6) : const Color(0xff65666d),
+  );
+}
+
 ThemeData watchAppTheme(WidgetRef ref, Brightness brightness) {
   final locale = ref.watch(appSettingProvider.select((state) => state.locale));
   final fontFamily = ref.watch(
     themeSettingProvider.select((state) => state.fontFamily),
   );
-  final colorScheme = ref.watch(genColorSchemeProvider(brightness));
+  final colorScheme = _prismSurfaces(
+    ref.watch(genColorSchemeProvider(brightness)),
+    ref.watch(themeSettingProvider.select((s) => s.colorStyle)),
+  );
   final locales = [
     ?getLocaleForString(locale),
     ...WidgetsBinding.instance.platformDispatcher.locales,
@@ -182,13 +212,18 @@ class _LiquidGlassSetting extends ConsumerWidget {
     final mode = ref.watch(
       themeSettingProvider.select((state) => state.liquidGlass),
     );
+    final glassDock =
+        ref.watch(isMobileViewProvider) &&
+        ref.watch(appSettingProvider.select((s) => s.floatingNavigationBar)) &&
+        !MediaQuery.highContrastOf(context);
     return LiquidGlassScope(
+      dockEnabled: glassDock,
       enabled: mode != LiquidGlassMode.none,
       quality: mode == LiquidGlassMode.ultra
           ? LiquidGlassQuality.ultra
           : LiquidGlassQuality.standard,
       child: LiquidGlassHost(
-        enabled: mode != LiquidGlassMode.none,
+        enabled: glassDock || mode != LiquidGlassMode.none,
         child: child,
       ),
     );

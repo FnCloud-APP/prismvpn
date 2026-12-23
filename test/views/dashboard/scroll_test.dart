@@ -1,4 +1,5 @@
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/dashboard/dashboard.dart';
@@ -38,6 +39,10 @@ void main() {
       ),
     );
     await tester.pump();
+    expect(find.text(currentAppLocalizations.v2ChooseNode), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byTooltip(currentAppLocalizations.advancedConfig));
+    await tester.pump();
     return tester
         .state<ScrollableState>(find.byType(Scrollable).first)
         .position;
@@ -72,12 +77,20 @@ void main() {
     await teardown(tester);
   });
 
+  for (final width in [640.0, 820.0, 860.0, 1040.0]) {
+    testWidgets('desktop controls fit at width $width', (tester) async {
+      await pumpDashboard(tester, Size(width, 620), SupportPlatform.MacOS);
+      expect(tester.takeException(), isNull);
+      await teardown(tester);
+    });
+  }
+
   testWidgets('the desktop grid bounces when it fits the window', (
     tester,
   ) async {
     final position = await pumpDashboard(
       tester,
-      const Size(1220, 900),
+      const Size(1220, 1200),
       SupportPlatform.MacOS,
     );
     expect(position.maxScrollExtent, 0);

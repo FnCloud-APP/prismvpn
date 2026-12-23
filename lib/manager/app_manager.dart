@@ -153,7 +153,11 @@ class _Sidebar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final canExpand = canExpandSidebar(viewMode);
+    // Keep the compact rail over smaller desktops. Expand as an overlay
+    // so opening navigation never resizes the dashboard under the pointer.
+    final canExpand =
+        canExpandSidebar(viewMode) &&
+        ref.watch(viewSizeProvider.select((size) => size.width >= 1180));
     final sidebarExpanded = ref.watch(
       appSettingProvider.select((state) => state.sidebarExpanded),
     );

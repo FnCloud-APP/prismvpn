@@ -30,6 +30,51 @@ void main() {
     addTearDown(() => navigationPort = null);
   });
 
+  test(
+    'account marketplace moves from tools to the dock without enabling shop',
+    () {
+      final container = ProviderContainer(
+        overrides: [
+          navigationItemsStateProvider.overrideWithValue(
+            NavigationItemsState(value: navigation.getItems()),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      final size = container.read(viewSizeProvider.notifier);
+      size.value = const Size(366, 675);
+      final nav = container.listen(navigationStateProvider, (_, _) {});
+      expect(nav.read().navigationItems.map((item) => item.label), [
+        PageLabel.dashboard,
+        PageLabel.proxies,
+        PageLabel.profiles,
+        PageLabel.market,
+        PageLabel.tools,
+      ]);
+      expect(
+        container
+            .read(moreToolsSelectorStateProvider)
+            .navigationItems
+            .map((item) => item.label),
+        isNot(contains(PageLabel.market)),
+      );
+      container
+          .read(currentPageLabelProvider.notifier)
+          .toPage(PageLabel.market);
+      expect(nav.read().currentIndex, 3);
+      size.value = const Size(1200, 800);
+      expect(nav.read().pageLabel, PageLabel.market);
+      for (final hidden in [PageLabel.account, PageLabel.shop]) {
+        size.value = const Size(1200, 800);
+        container.read(currentPageLabelProvider.notifier).toPage(hidden);
+        expect(nav.read().pageLabel, hidden);
+        size.value = const Size(366, 675);
+        expect(nav.read().pageLabel, PageLabel.dashboard);
+        expect(nav.read().currentIndex, 0);
+      }
+    },
+  );
+
   testWidgets('initial desktop layout does not animate mobile navigation out', (
     tester,
   ) async {
@@ -81,6 +126,18 @@ void main() {
     await tester.pump(const Duration(milliseconds: 150));
 
     expect(find.byType(FloatingNavigationBar), findsNothing);
+    tester.view.physicalSize = const Size(366, 675);
+    await tester.pumpAndSettle();
+    final dock = find.byType(NavigationDock);
+    expect(
+      find.descendant(of: dock, matching: find.byType(LiquidGlass)),
+      findsOneWidget,
+    );
+    expect(
+      tester.widget<LiquidGlassHost>(find.byType(LiquidGlassHost)).enabled,
+      isTrue,
+    );
+    expect(LiquidGlassScope.of(tester.element(find.byType(HomePage))), isFalse);
     expect(tester.takeException(), isNull);
   });
 

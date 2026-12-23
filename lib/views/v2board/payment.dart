@@ -256,28 +256,45 @@ class _PanelPaymentPageState extends State<PanelPaymentPage>
               error: _error ?? const PanelFailure('request'),
               retry: _load,
             )
-          : PanelContent(
-              maxWidth: 760,
-              children: [
-                PrismAccountCard(
+          : LayoutBuilder(
+              builder: (context, room) {
+                final summary = PrismAccountCard(
+                  spectral: true,
                   padding: const EdgeInsets.all(20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Align(
-                        alignment: Alignment.centerLeft,
-                        child: PrismAccountIcon(AppGlyphs.resources),
+                      Row(
+                        spacing: 12,
+                        children: [
+                          const PrismAccountIcon(AppGlyphs.resources),
+                          Expanded(
+                            child: Text(
+                              order.planName,
+                              style: AppTextStyle.title1.of(
+                                context,
+                                emphasized: true,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 20),
-                      Text(
-                        order.planName,
-                        style: AppTextStyle.title1.of(
-                          context,
-                          emphasized: true,
-                        ),
+                      const SizedBox(height: 14),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 8,
+                        children: [
+                          PrismAccountStatus(
+                            panelPeriod(context, order.period),
+                          ),
+                          if (widget.plan case final plan?
+                              when plan.trafficGb > 0)
+                            PrismAccountStatus(
+                              '${plan.trafficGb} GB',
+                              success: true,
+                            ),
+                        ],
                       ),
-                      const SizedBox(height: 8),
-                      Text(panelPeriod(context, order.period)),
                       if (_tradeNo != null) ...[
                         const SizedBox(height: 12),
                         SelectableText(order.tradeNo),
@@ -292,6 +309,14 @@ class _PanelPaymentPageState extends State<PanelPaymentPage>
                         ),
                       ],
                       const SizedBox(height: 20),
+                    ],
+                  ),
+                );
+                final checkout = PrismAccountCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(l.total, style: AppTextStyle.footnote.of(context)),
                       Text(
                         panelMoney(total),
                         style: AppTextStyle.largeTitle.of(
@@ -312,89 +337,111 @@ class _PanelPaymentPageState extends State<PanelPaymentPage>
                           style: AppTextStyle.footnote.of(context),
                         ),
                       ],
-                    ],
-                  ),
-                ),
-                if (_tradeNo == null) ...[
-                  const SizedBox(height: 24),
-                  FilledButton(
-                    onPressed: _busy ? null : _create,
-                    child: Text(_busy ? l.loading : l.v2CreateOrder),
-                  ),
-                ],
-                if (_tradeNo != null &&
-                    order.status == 0 &&
-                    _checkout == null) ...[
-                  const SizedBox(height: 24),
-                  if (order.amount == 0)
-                    Text(l.v2Free)
-                  else if (_methods.isEmpty)
-                    Text(l.v2NoMethods)
-                  else
-                    DropdownButtonFormField<int>(
-                      initialValue: _method,
-                      items: [
-                        for (final method in _methods)
-                          DropdownMenuItem(
-                            value: method.id,
-                            child: Text(method.name),
+                      if (_tradeNo == null) ...[
+                        const SizedBox(height: 24),
+                        FilledButton(
+                          onPressed: _busy ? null : _create,
+                          child: Text(_busy ? l.loading : l.v2CreateOrder),
+                        ),
+                      ],
+                      if (_tradeNo != null &&
+                          order.status == 0 &&
+                          _checkout == null) ...[
+                        const SizedBox(height: 24),
+                        if (order.amount == 0)
+                          Text(l.v2Free)
+                        else if (_methods.isEmpty)
+                          Text(l.v2NoMethods)
+                        else
+                          DropdownButtonFormField<int>(
+                            initialValue: _method,
+                            items: [
+                              for (final method in _methods)
+                                DropdownMenuItem(
+                                  value: method.id,
+                                  child: Text(method.name),
+                                ),
+                            ],
+                            onChanged: _busy
+                                ? null
+                                : (value) => setState(() => _method = value),
+                          ),
+                        const SizedBox(height: 24),
+                        FilledButton(
+                          onPressed:
+                              _busy || order.amount > 0 && _method == null
+                              ? null
+                              : _pay,
+                          child: Text(_busy ? l.loading : l.v2Pay),
+                        ),
+                      ],
+                      if (_checkout?.kind == PanelCheckoutKind.qr) ...[
+                        const SizedBox(height: 24),
+                        Center(child: QrCodeView(data: _checkout!.payload!)),
+                        const SizedBox(height: 12),
+                        Text(l.v2ScanPay, textAlign: TextAlign.center),
+                      ],
+                      if (_checkout?.kind == PanelCheckoutKind.url)
+                        TextButton(
+                          onPressed: _busy ? null : () => _run(_openPayment),
+                          child: Text(l.v2OpenPayment),
+                        ),
+                      if (_tradeNo != null &&
+                          (order.status == 0 || order.status == 1)) ...[
+                        const SizedBox(height: 16),
+                        OutlinedButton(
+                          onPressed: _busy ? null : () => _poll(manual: true),
+                          child: Text(l.v2CheckPayment),
+                        ),
+                        TextButton(
+                          onPressed: _busy
+                              ? null
+                              : () => Navigator.of(context).pop(),
+                          child: Text(l.v2Later),
+                        ),
+                        if (order.status == 0)
+                          TextButton(
+                            onPressed: _busy ? null : _cancel,
+                            child: Text(l.cancel),
                           ),
                       ],
-                      onChanged: _busy
-                          ? null
-                          : (value) => setState(() => _method = value),
-                    ),
-                  const SizedBox(height: 24),
-                  FilledButton(
-                    onPressed: _busy || order.amount > 0 && _method == null
-                        ? null
-                        : _pay,
-                    child: Text(_busy ? l.loading : l.v2Pay),
+                      if (_busy) const LinearProgressIndicator(),
+                      if (_notice != null)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          child: Text(_notice!),
+                        ),
+                      if (_error != null)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          child: Text(
+                            panelError(context, _error!),
+                            style: TextStyle(color: context.colorScheme.error),
+                          ),
+                        ),
+                    ],
                   ),
-                ],
-                if (_checkout?.kind == PanelCheckoutKind.qr) ...[
-                  const SizedBox(height: 24),
-                  Center(child: QrCodeView(data: _checkout!.payload!)),
-                  const SizedBox(height: 12),
-                  Text(l.v2ScanPay, textAlign: TextAlign.center),
-                ],
-                if (_checkout?.kind == PanelCheckoutKind.url)
-                  TextButton(
-                    onPressed: _busy ? null : () => _run(_openPayment),
-                    child: Text(l.v2OpenPayment),
-                  ),
-                if (_tradeNo != null &&
-                    (order.status == 0 || order.status == 1)) ...[
-                  const SizedBox(height: 16),
-                  OutlinedButton(
-                    onPressed: _busy ? null : () => _poll(manual: true),
-                    child: Text(l.v2CheckPayment),
-                  ),
-                  TextButton(
-                    onPressed: _busy ? null : () => Navigator.of(context).pop(),
-                    child: Text(l.v2Later),
-                  ),
-                  if (order.status == 0)
-                    TextButton(
-                      onPressed: _busy ? null : _cancel,
-                      child: Text(l.cancel),
-                    ),
-                ],
-                if (_busy) const LinearProgressIndicator(),
-                if (_notice != null)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    child: Text(_notice!),
-                  ),
-                if (_error != null)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    child: Text(
-                      panelError(context, _error!),
-                      style: TextStyle(color: context.colorScheme.error),
-                    ),
-                  ),
-              ],
+                );
+                return PanelContent(
+                  children: [
+                    if (room.maxWidth >=
+                        MediaQuery.textScalerOf(context).scale(740))
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 20,
+                        children: [
+                          Expanded(flex: 3, child: summary),
+                          Expanded(flex: 2, child: checkout),
+                        ],
+                      )
+                    else ...[
+                      summary,
+                      const SizedBox(height: 16),
+                      checkout,
+                    ],
+                  ],
+                );
+              },
             ),
     );
   }

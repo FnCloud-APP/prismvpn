@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+import 'package:fl_clash/ui/prism_mark.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,31 +10,65 @@ class PrismAuthSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
-    final ink = dark ? const Color(0xFFF5F5F7) : const Color(0xFF171719);
-    final background = dark ? const Color(0xFF171719) : Colors.white;
+    final scheme = theme.colorScheme;
+    final ink = scheme.onSurface;
+    final background = scheme.surface;
+    final outline = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(24),
+      borderSide: BorderSide(
+        color: scheme.outlineVariant.withValues(alpha: .58),
+      ),
+    );
+    final brand = DecoratedBox(
+      decoration: BoxDecoration(
+        color: background,
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: .5)),
+        borderRadius: BorderRadius.circular(26),
+      ),
+      child: const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 8,
+          children: [
+            PrismMark(size: 23),
+            Text(
+              'PrismVPN',
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+            ),
+          ],
+        ),
+      ),
+    );
     return Theme(
       data: theme.copyWith(
         inputDecorationTheme: theme.inputDecorationTheme.copyWith(
           filled: true,
-          fillColor: dark ? const Color(0xFF242427) : const Color(0xFFF5F5F7),
+          fillColor: ink.withValues(alpha: .028),
+          enabledBorder: outline,
+          focusedBorder: outline.copyWith(
+            borderSide: BorderSide(color: scheme.primary, width: 1.4),
+          ),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 20,
-            vertical: 22,
+            vertical: 15,
           ),
         ),
         filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(
-            backgroundColor: ink,
-            foregroundColor: background,
-            minimumSize: const Size(0, 56),
+            backgroundColor: scheme.primary,
+            foregroundColor: scheme.onPrimary,
+            minimumSize: const Size(0, 46),
             shape: AppShape.full,
           ),
         ),
         outlinedButtonTheme: OutlinedButtonThemeData(
           style: OutlinedButton.styleFrom(
             foregroundColor: ink,
-            minimumSize: const Size(0, 52),
+            side: BorderSide(
+              color: scheme.outlineVariant.withValues(alpha: .65),
+            ),
+            minimumSize: const Size(0, 46),
             shape: AppShape.full,
           ),
         ),
@@ -44,62 +80,79 @@ class PrismAuthSurface extends StatelessWidget {
         color: background,
         child: LayoutBuilder(
           builder: (context, c) {
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (c.maxWidth >= 1000 && c.maxHeight >= 520)
-                  Expanded(
-                    flex: 4,
-                    child: Container(
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            Color(0xFF17172B),
-                            Color(0xFF31417A),
-                            Color(0xFF715AA5),
+            final split = c.maxWidth >= 760 && c.maxHeight >= 470;
+            return SafeArea(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (split)
+                    Expanded(
+                      child: Container(
+                        margin: const EdgeInsets.all(12),
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: scheme.primary.withValues(alpha: .048),
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            brand,
+                            Expanded(
+                              child: Center(
+                                child: AspectRatio(
+                                  aspectRatio: 1,
+                                  child: RepaintBoundary(
+                                    child: CustomPaint(
+                                      painter: _GlassOrbit(
+                                        Color.lerp(
+                                          scheme.primary,
+                                          const Color(0xff525cab),
+                                          .52,
+                                        )!,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.all(18),
+                              child: Text(
+                                Localizations.localeOf(context).languageCode ==
+                                        'zh'
+                                    ? switch (DateTime.now().hour) {
+                                        < 12 => '早上好',
+                                        < 18 => '下午好',
+                                        _ => '晚上好',
+                                      }
+                                    : context.appLocalizations.v2Welcome,
+                                style: TextStyle(
+                                  color: ink,
+                                  fontSize: 34,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
                           ],
                         ),
                       ),
-                      padding: const EdgeInsets.all(40),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'PrismVPN',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 24,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 1,
-                            ),
+                    ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (!split && c.maxHeight > 370)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                            child: brand,
                           ),
-                          const Spacer(),
-                          const Center(child: PrismAuthMark(size: 160)),
-                          const SizedBox(height: 40),
-                          Text(
-                            context.appLocalizations.v2Welcome,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 30,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const Spacer(),
-                          Text(
-                            '© ${DateTime.now().year} PrismVPN',
-                            style: const TextStyle(
-                              color: Colors.white70,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ],
-                      ),
+                        Expanded(child: Center(child: child)),
+                      ],
                     ),
                   ),
-                Expanded(flex: 6, child: Center(child: child)),
-              ],
+                ],
+              ),
             );
           },
         ),
@@ -108,57 +161,59 @@ class PrismAuthSurface extends StatelessWidget {
   }
 }
 
-class PrismAuthMark extends StatelessWidget {
-  const PrismAuthMark({super.key, this.size = 48});
-  final double size;
-  @override
-  Widget build(BuildContext context) =>
-      CustomPaint(size: Size.square(size), painter: const _PrismMarkPainter());
-}
-
-class _PrismMarkPainter extends CustomPainter {
-  const _PrismMarkPainter();
+class _GlassOrbit extends CustomPainter {
+  const _GlassOrbit(this.tint);
+  final Color tint;
   @override
   void paint(Canvas canvas, Size size) {
-    final bounds = Offset.zero & size;
-    final triangle = Path()
-      ..moveTo(size.width * .5, 0)
-      ..lineTo(size.width, size.height * .9)
-      ..lineTo(0, size.height * .9)
-      ..close();
-    canvas.drawPath(
-      triangle,
-      Paint()
-        ..shader = const LinearGradient(
+    final r = size.shortestSide;
+    canvas.translate(size.width / 2, size.height / 2);
+    canvas.scale(r);
+    for (var i = 0; i < 8; i++) {
+      final angle = (i + .5) * math.pi / 4;
+      final tilt = math.sin(angle);
+      canvas.save();
+      canvas.translate(.367 * math.cos(angle), .367 * tilt);
+      canvas.rotate(angle);
+      final face = Rect.fromCenter(
+        center: Offset.zero,
+        width: .217,
+        height: .138 + .060 * tilt,
+      );
+      final paint = Paint();
+      for (var layer = 8; layer >= 0; layer--) {
+        final rim = face.shift(
+          Offset(-.002 * layer, .004 * layer * math.cos(angle)),
+        );
+        paint.shader = LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            Color(0xFFEAF8FF),
-            Color(0xFF6CD9FF),
-            Color(0xFF7760FF),
-            Color(0xFFFF66B0),
-            Color(0xFFFFCF74),
-          ],
-        ).createShader(bounds),
-    );
-    canvas.drawPath(
-      Path()
-        ..moveTo(size.width * .5, 0)
-        ..lineTo(size.width * .5, size.height * .62)
-        ..lineTo(0, size.height * .9)
-        ..close(),
-      Paint()..color = Colors.white.withValues(alpha: .55),
-    );
-    canvas.drawPath(
-      Path()
-        ..moveTo(size.width * .5, size.height * .62)
-        ..lineTo(size.width, size.height * .9)
-        ..lineTo(size.width * .5, 0)
-        ..close(),
-      Paint()..color = Colors.white.withValues(alpha: .16),
-    );
+          colors: layer == 0
+              ? [
+                  Color.lerp(Colors.white, tint, .085)!,
+                  Color.lerp(Colors.white, tint, .245)!,
+                ]
+              : [
+                  tint,
+                  Colors.white,
+                  tint,
+                  Color.lerp(tint, Colors.black, .42)!,
+                  Colors.white,
+                ],
+        ).createShader(rim);
+        canvas.drawOval(rim, paint);
+      }
+      canvas.drawOval(
+        face,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = .003
+          ..color = tint.withValues(alpha: .55),
+      );
+      canvas.restore();
+    }
   }
 
   @override
-  bool shouldRepaint(_PrismMarkPainter oldDelegate) => false;
+  bool shouldRepaint(_GlassOrbit old) => tint != old.tint;
 }

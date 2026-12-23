@@ -196,6 +196,11 @@ void main() {
     await pumpListLayout(tester, size: const Size(600, 400), proxyCount: 30);
 
     final proxyFinder = find.byKey(const ValueKey('Selector.Proxy 3')).first;
+    // A single-column list may build this row lazily on a short screen.
+    final header = find.byKey(const ValueKey('Selector')).first;
+    final position = Scrollable.of(tester.element(header)).position;
+    position.jumpTo(100);
+    await tester.pump();
     final targetContext = tester.element(proxyFinder);
     final scrollable = Scrollable.of(targetContext);
     final viewportTop = tester.getTopLeft(find.byWidget(scrollable.widget)).dy;

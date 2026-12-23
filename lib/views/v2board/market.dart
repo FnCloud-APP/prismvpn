@@ -1,3 +1,4 @@
+import 'package:fl_clash/ui/prism_heading.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:fl_clash/common/common.dart';
@@ -194,6 +195,10 @@ class _FnMarketViewState extends State<FnMarketView> {
       },
       child: CommonScaffold(
         title: widget.title ?? strings.v2Market,
+        titleWidget: PrismHeading(
+          widget.title ?? strings.v2Market,
+          AppGlyphs.resources,
+        ),
         primaryAction: IconButtonData(
           glyph: AppGlyphs.refresh,
           tooltip: strings.v2Refresh,
@@ -266,7 +271,12 @@ class _FnMarketViewState extends State<FnMarketView> {
             ? const Center(child: CircularProgressIndicator())
             : AppBarClearance(
                 child: Padding(
-                  padding: EdgeInsets.only(bottom: context.bottomInset),
+                  padding: EdgeInsets.fromLTRB(
+                    12,
+                    8,
+                    12,
+                    context.bottomInset + 12,
+                  ),
                   child: Column(
                     children: [
                       SizedBox(
@@ -290,49 +300,52 @@ class _FnMarketViewState extends State<FnMarketView> {
                           ],
                         ),
                       Expanded(
-                        child: InAppWebView(
-                          key: ValueKey('${url.toString()}-$_generation'),
-                          webViewEnvironment: _environment,
-                          initialUrlRequest: URLRequest(
-                            url: WebUri(url.toString()),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(18),
+                          child: InAppWebView(
+                            key: ValueKey('${url.toString()}-$_generation'),
+                            webViewEnvironment: _environment,
+                            initialUrlRequest: URLRequest(
+                              url: WebUri(url.toString()),
+                            ),
+                            initialSettings: InAppWebViewSettings(
+                              javaScriptEnabled: true,
+                              useWideViewPort: true,
+                              loadWithOverviewMode: true,
+                              supportZoom: true,
+                              isInspectable: false,
+                              useShouldOverrideUrlLoading: true,
+                              supportMultipleWindows: true,
+                              javaScriptCanOpenWindowsAutomatically: true,
+                            ),
+                            onWebViewCreated: (controller) =>
+                                _controller = controller,
+                            shouldOverrideUrlLoading: (_, action) =>
+                                _navigate(action),
+                            onCreateWindow: _newWindow,
+                            onLoadStart: (_, _) {
+                              if (mounted) {
+                                setState(() {
+                                  _loading = true;
+                                  _failed = false;
+                                });
+                              }
+                            },
+                            onLoadStop: (controller, _) async {
+                              if (mounted) setState(() => _loading = false);
+                              await _updateBack(controller);
+                            },
+                            onUpdateVisitedHistory: (controller, _, _) =>
+                                _updateBack(controller),
+                            onReceivedError: (_, request, _) {
+                              if (mounted && request.isForMainFrame != false) {
+                                setState(() {
+                                  _loading = false;
+                                  _failed = true;
+                                });
+                              }
+                            },
                           ),
-                          initialSettings: InAppWebViewSettings(
-                            javaScriptEnabled: true,
-                            useWideViewPort: true,
-                            loadWithOverviewMode: true,
-                            supportZoom: true,
-                            isInspectable: false,
-                            useShouldOverrideUrlLoading: true,
-                            supportMultipleWindows: true,
-                            javaScriptCanOpenWindowsAutomatically: true,
-                          ),
-                          onWebViewCreated: (controller) =>
-                              _controller = controller,
-                          shouldOverrideUrlLoading: (_, action) =>
-                              _navigate(action),
-                          onCreateWindow: _newWindow,
-                          onLoadStart: (_, _) {
-                            if (mounted) {
-                              setState(() {
-                                _loading = true;
-                                _failed = false;
-                              });
-                            }
-                          },
-                          onLoadStop: (controller, _) async {
-                            if (mounted) setState(() => _loading = false);
-                            await _updateBack(controller);
-                          },
-                          onUpdateVisitedHistory: (controller, _, _) =>
-                              _updateBack(controller),
-                          onReceivedError: (_, request, _) {
-                            if (mounted && request.isForMainFrame != false) {
-                              setState(() {
-                                _loading = false;
-                                _failed = true;
-                              });
-                            }
-                          },
                         ),
                       ),
                     ],

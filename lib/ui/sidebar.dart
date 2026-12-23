@@ -1,3 +1,4 @@
+import 'package:fl_clash/ui/prism_mark.dart';
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
@@ -18,13 +19,13 @@ const _itemGap = 4.0;
 const _toggleGap = 8.0;
 const _verticalInset = 4.0;
 const _maxSideInset = 12.0;
-const _iconSize = 24.0;
+const _iconSize = 21.0;
 const _labelGap = 12.0;
 const _indicatorWidth = 3.0;
 const _indicatorHeight = 16.0;
 const _expandDuration = Duration(milliseconds: 250);
 const _indicatorDuration = Duration(milliseconds: 320);
-final _itemShape = AppShape.all(10);
+final _itemShape = AppShape.all(20);
 
 class SidebarDestination {
   const SidebarDestination({required this.glyph, required this.label});
@@ -231,7 +232,7 @@ class _SidebarOverlay extends StatelessWidget {
 
 class _SidebarColors {
   _SidebarColors(ColorScheme scheme)
-    : selectedFill = scheme.onSurface.withValues(alpha: 0.08),
+    : selectedFill = scheme.primary,
       label = scheme.onSurface,
       icon = scheme.onSurfaceVariant,
       indicator = scheme.primary,
@@ -309,7 +310,21 @@ class _SidebarPane extends StatelessWidget {
               onTap: onToggle,
               child: SizedBox(
                 width: itemWidth,
-                child: Center(child: GlyphIcon(AppGlyphs.sidebar(progress))),
+                child: Center(
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Opacity(
+                        opacity: 1 - progress,
+                        child: const PrismMark(size: 24),
+                      ),
+                      Opacity(
+                        opacity: progress,
+                        child: GlyphIcon(AppGlyphs.sidebar(progress)),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -347,7 +362,7 @@ class _SidebarPane extends StatelessWidget {
                       _SelectionIndicator(
                         color: colors.indicator,
                         index: selectedIndex,
-                        start: sideInset,
+                        start: sideInset + 6,
                         stride: itemHeight + _itemGap,
                       ),
                   ],
@@ -410,7 +425,12 @@ class _SidebarButton extends StatelessWidget {
                 message: tooltip,
                 excludeFromSemantics: !tooltipIsLabel,
                 child: IconTheme.merge(
-                  data: IconThemeData(size: _iconSize, color: colors.icon),
+                  data: IconThemeData(
+                    size: _iconSize,
+                    color: selected == true
+                        ? context.colorScheme.onPrimary
+                        : colors.icon,
+                  ),
                   child: SizedBox(height: height, child: child),
                 ),
               ),
@@ -480,7 +500,9 @@ class _DestinationRow extends StatelessWidget {
                   maxLines: 1,
                   softWrap: false,
                   overflow: TextOverflow.ellipsis,
-                  style: style,
+                  style: selected
+                      ? style?.copyWith(color: context.colorScheme.onPrimary)
+                      : style,
                 ),
               ),
             ),

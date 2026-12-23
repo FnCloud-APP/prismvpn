@@ -1,3 +1,4 @@
+import 'package:fl_clash/state.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -161,15 +162,58 @@ class NetworkTakeoverCard extends StatelessWidget {
   }
 }
 
+class NetworkTakeoverControls extends StatelessWidget {
+  const NetworkTakeoverControls({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final scale = DashboardDensityScope.scaleOf(context);
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final sideBySide = TakeoverSwitch.values.every((kind) {
+          final text = Text(
+            _titleOf(context, kind),
+            style: DashboardText.rowTitle(context),
+          );
+          final titleWidth = globalState.measure.computeTextSize(text).width;
+          return (bounds.maxWidth - 8) / 2 >=
+              titleWidth + DashboardSwitch.trackWidth + 36;
+        });
+        final switches = [
+          for (final kind in TakeoverSwitch.values)
+            SizedBox(
+              height: (sideBySide ? 48 : 54) * scale,
+              child: NetworkTakeoverTile(kind, inline: sideBySide),
+            ),
+        ];
+        if (!sideBySide) return Column(spacing: 6, children: switches);
+        return Row(
+          spacing: 8,
+          children: [for (final tile in switches) Expanded(child: tile)],
+        );
+      },
+    );
+  }
+}
+
 /// One switch as a card of its own, in the desktop's control row.
 class NetworkTakeoverTile extends StatelessWidget {
-  const NetworkTakeoverTile(this.kind, {super.key});
+  const NetworkTakeoverTile(this.kind, {super.key, this.inline = false});
+  final bool inline;
 
   final TakeoverSwitch kind;
 
   @override
   Widget build(BuildContext context) {
-    final metrics = _tileMetricsOf(DashboardDensityScope.of(context));
+    final metrics = inline
+        ? const (
+            padding: EdgeInsets.symmetric(horizontal: 10),
+            titleStart: 12.0,
+            radius: 16.0,
+            icon: 32.0,
+            subtitle: false,
+          )
+        : _tileMetricsOf(DashboardDensityScope.of(context));
     return DashboardCard(
       padding: EdgeInsets.zero,
       child: LayoutBuilder(
@@ -177,15 +221,18 @@ class NetworkTakeoverTile extends StatelessWidget {
           kind: kind,
           metrics: metrics,
           color: Colors.transparent,
-          showIcon: DashboardSwitchRow.iconFits(
-            context,
-            width: constraints.maxWidth,
-            iconSize: metrics.icon,
-            padding: metrics.padding,
-            titles: [
-              for (final kind in TakeoverSwitch.values) _titleOf(context, kind),
-            ],
-          ),
+          showIcon:
+              !inline &&
+              DashboardSwitchRow.iconFits(
+                context,
+                width: constraints.maxWidth,
+                iconSize: metrics.icon,
+                padding: metrics.padding,
+                titles: [
+                  for (final kind in TakeoverSwitch.values)
+                    _titleOf(context, kind),
+                ],
+              ),
         ),
       ),
     );

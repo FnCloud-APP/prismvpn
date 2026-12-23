@@ -1,3 +1,4 @@
+import 'package:fl_clash/ui/prism_mark.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:fl_clash/ui/ui.dart';
 
@@ -45,13 +46,7 @@ class _PrismLaunchState extends State<PrismLaunch>
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        CustomPaint(
-                          size: const Size(100, 100),
-                          painter: _PrismPainter(
-                            Theme.of(context).colorScheme.primary,
-                            Theme.of(context).colorScheme.tertiary,
-                          ),
-                        ),
+                        const PrismMark(size: 100),
                         const SizedBox(height: 24),
                         Text(
                           'PrismVPN',
@@ -73,36 +68,4 @@ class _PrismLaunchState extends State<PrismLaunch>
       ),
     ],
   );
-}
-
-class _PrismPainter extends CustomPainter {
-  const _PrismPainter(this.primary, this.secondary);
-  final Color primary;
-  final Color secondary;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final left = Path()
-      ..moveTo(50, 4)
-      ..lineTo(6, 84)
-      ..lineTo(50, 66)
-      ..close();
-    final right = Path()
-      ..moveTo(50, 4)
-      ..lineTo(94, 84)
-      ..lineTo(50, 66)
-      ..close();
-    final base = Path()
-      ..moveTo(6, 84)
-      ..lineTo(50, 66)
-      ..lineTo(94, 84)
-      ..lineTo(50, 98)
-      ..close();
-    canvas.drawPath(left, Paint()..color = primary);
-    canvas.drawPath(right, Paint()..color = secondary);
-    canvas.drawPath(base, Paint()..color = primary.withValues(alpha: .5));
-  }
-
-  @override
-  bool shouldRepaint(_PrismPainter oldDelegate) =>
-      oldDelegate.primary != primary || oldDelegate.secondary != secondary;
 }

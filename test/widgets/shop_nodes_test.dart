@@ -1,5 +1,4 @@
 import 'package:fl_clash/views/v2board/nodes.dart';
-import 'package:fl_clash/ui/ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import '../helpers/test_app.dart';
@@ -14,7 +13,11 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(CommonCard), findsNWidgets(30));
+      final readings = find.textContaining(
+        RegExp(r'^\d+ms$'),
+        findRichText: true,
+      );
+      expect(readings, findsNWidgets(30));
       expect(find.textContaining('Display data'), findsOneWidget);
       final before = tester
           .widgetList<Text>(find.byType(Text))
@@ -28,7 +31,10 @@ void main() {
       expect(after, isNot(equals(before)));
       await tester.tap(find.byType(TextButton));
       await tester.pumpAndSettle();
-      expect(find.byType(CommonCard), findsNWidgets(105));
+      expect(readings, findsNWidgets(106));
+      await tester.tap(find.byType(TextButton));
+      await tester.pumpAndSettle();
+      expect(readings, findsNWidgets(30));
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 7));
       expect(tester.takeException(), isNull);

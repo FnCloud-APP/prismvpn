@@ -11,8 +11,6 @@ import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
-import 'package:material_color_utilities/material_color_utilities.dart'
-    show Hct;
 import 'package:material_ui/material_ui.dart';
 
 import 'liquid_glass.dart';
@@ -266,8 +264,12 @@ class _DockSurface extends StatelessWidget {
     if (glass) {
       return ValueListenableBuilder(
         valueListenable: glow,
-        builder: (_, glow, child) =>
-            LiquidGlass(style: style, glow: glow, child: child),
+        builder: (_, glow, child) => LiquidGlass(
+          style: style,
+          glow: glow,
+          shadows: dockShadows(colorScheme),
+          child: child,
+        ),
         child: child,
       );
     }
@@ -1450,18 +1452,13 @@ class _Lens extends StatelessWidget {
   final Rect rect;
   final double lift;
 
-  /// On glass the lens rests as a platter in the secondary hue, sunk in dark
-  /// mode as iOS's tab bar marks its selection, and clears as it lifts into
-  /// the [_GlassLens].
+  /// Retain a tinted base under the glass so selected labels stay legible.
   final bool glass;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     final lifted = lift.clamp(0.0, 1.0);
-    final tone = colorScheme.brightness == Brightness.dark ? 4.0 : 90.0;
-    final hct = Hct.fromInt(colorScheme.secondary.toARGB32())..tone = tone;
-    final platter = Color(hct.toInt()).withValues(alpha: 0.85);
     return PositionedDirectional(
       start: rect.left,
       top: rect.top,
@@ -1470,14 +1467,15 @@ class _Lens extends StatelessWidget {
       child: DecoratedBox(
         decoration: ShapeDecoration(
           color: glass
-              ? platter.withValues(alpha: platter.a * (1 - lifted))
-              : Color.alphaBlend(
-                  colorScheme.onSurface.withValues(alpha: 0.08 * lifted),
-                  SurfaceLevel.floatingOf(
-                    colorScheme,
-                  ).next.colorOf(colorScheme),
-                ),
-          shape: AppShape.full,
+              ? colorScheme.primary.withValues(alpha: .14 * (1 - lifted))
+              : SurfaceLevel.floatingOf(colorScheme).next.colorOf(colorScheme),
+          shape: AppShape.full.copyWith(
+            side: BorderSide(
+              color: colorScheme.surface.withValues(
+                alpha: glass ? .42 * (1 - lifted) : 0,
+              ),
+            ),
+          ),
         ),
       ),
     );

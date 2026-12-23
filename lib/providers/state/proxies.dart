@@ -49,6 +49,122 @@ ProxyState proxyState(Ref ref) {
   );
 }
 
+/// The desktop core may acknowledge start before a concurrent profile
+/// apply finishes. Query its bound listeners, not just the desired settings.
+@riverpod
+FutureOr<({int port, bool tun})?> desktopListener(Ref ref) {
+  // Clear synchronously on stop or detach. An async null would keep the
+  // last successful port available for another frame.
+  if (!system.isDesktop ||
+      ref.watch(safeModeProvider) ||
+      !ref.watch(proxyStateProvider.select((s) => s.isStart)) ||
+      ref.watch(coreStatusProvider) != CoreStatus.connected ||
+      ref.watch(runningVpnOptionsProvider) == null) {
+    return null;
+  }
+  return _probeListener(ref);
+}
+
+Future<({int port, bool tun})?> _probeListener(Ref ref) async {
+  final core = ref.watch(coreHandlerProvider);
+  final port = ref.watch(proxyStateProvider.select((s) => s.port));
+  final tun =
+      ref.watch(patchClashConfigProvider.select((s) => s.tun.enable)) &&
+      ref.watch(authorizedTunEnableProvider) ==
+          TunAuthorizationState.authorized;
+  try {
+    for (final ms in [0, 120, 300, 600, 1000]) {
+      if (ms != 0) await Future<void>.delayed(Duration(milliseconds: ms));
+      if (!ref.mounted) return null;
+      final actual = await core.listenerStatus();
+      if (actual.port == port && actual.tun == tun || ms == 1000) return actual;
+    }
+  } catch (error) {
+    commonPrint.log(
+      'listener status unavailable: $error',
+      logLevel: LogLevel.warning,
+    );
+  }
+  return null;
+}
+
+/// Never redirect the OS to a port just because the UI timer has started.
+@riverpod
+ProxyState listenerProxy(Ref ref) {
+  final target = ref.watch(proxyStateProvider);
+  final bound = ref.watch(desktopListenerProvider).value;
+  return target.isStart && target.port > 0 && bound?.port == target.port
+      ? target
+      : target.copyWith(isStart: false);
+}
+
+@riverpod
+ProxyResult? proxyResult(Ref ref) {
+  final result = systemProxyQueue?.result;
+  if (result == null) return null;
+  void changed() => ref.invalidateSelf();
+  result.addListener(changed);
+  ref.onDispose(() => result.removeListener(changed));
+  return result.value;
+}
+
+enum ConnectionPhase {
+  off,
+  preview,
+  paused,
+  starting,
+  coreUnavailable,
+  listenerFailed,
+  local,
+  proxyFailed,
+  systemProxy,
+  tunnel;
+
+  bool get active => this == systemProxy || this == tunnel;
+}
+
+@riverpod
+ConnectionPhase connectionPhase(Ref ref) {
+  if (ref.watch(safeModeProvider)) return ConnectionPhase.preview;
+  if (!ref.watch(isStartProvider)) return ConnectionPhase.off;
+  if (ref.watch(suspendProvider)) return ConnectionPhase.paused;
+  final core = ref.watch(coreStatusProvider);
+  if (core == CoreStatus.disconnected) return ConnectionPhase.coreUnavailable;
+  final options = ref.watch(runningVpnOptionsProvider);
+  if (core != CoreStatus.connected || options == null) {
+    return ConnectionPhase.starting;
+  }
+  if (!system.isDesktop) {
+    return options.enable ? ConnectionPhase.tunnel : ConnectionPhase.local;
+  }
+  final listener = ref.watch(desktopListenerProvider);
+  final bound = listener.value;
+  if (bound == null) {
+    return listener.isLoading
+        ? ConnectionPhase.starting
+        : ConnectionPhase.listenerFailed;
+  }
+  if (bound.tun) return ConnectionPhase.tunnel;
+  final target = ref.watch(listenerProxyProvider);
+  if (!target.isStart) {
+    return listener.isLoading
+        ? ConnectionPhase.starting
+        : ConnectionPhase.listenerFailed;
+  }
+  if (!target.systemProxy) {
+    return ref.watch(patchClashConfigProvider.select((s) => s.tun.enable))
+        ? ConnectionPhase.listenerFailed
+        : ConnectionPhase.local;
+  }
+  final result = ref.watch(proxyResultProvider);
+  if (result == null || result.target != target) {
+    return ConnectionPhase.starting;
+  }
+  return result.success
+      ? ConnectionPhase.systemProxy
+      : ConnectionPhase.proxyFailed;
+}
+
 /// Watching the delay map instead would drop nodes one probe at a time, and
 /// reading it on any other rebuild would drop them whenever something
 /// unrelated changed mid-test.

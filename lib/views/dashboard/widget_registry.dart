@@ -5,8 +5,24 @@ import 'package:fl_clash/views/dashboard/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 extension DashboardWidgetView on DashboardWidget {
+  bool get inConnectionPanel => const {
+    DashboardWidget.outboundMode,
+    DashboardWidget.vpnButton,
+    DashboardWidget.networkTakeover,
+  }.contains(this);
+
+  bool get visibleOnDashboard =>
+      !inConnectionPanel &&
+      !const {
+        DashboardWidget.memoryInfo,
+        DashboardWidget.connectionStats,
+        DashboardWidget.proxyGroups,
+      }.contains(this);
+
   Widget get card => switch (this) {
-    DashboardWidget.currentOutbound => const CurrentOutboundCard(),
+    DashboardWidget.currentOutbound => const CurrentOutboundCard(
+      detailsOnly: true,
+    ),
     DashboardWidget.networkSpeed => const NetworkSpeedCard(),
     DashboardWidget.outboundMode => const OutboundModeCard(),
     DashboardWidget.vpnButton => const VpnCard(),
@@ -60,6 +76,5 @@ extension DashboardWidgetView on DashboardWidget {
     };
   }
 
-  /// It holds the start button, which has nowhere else to go.
   bool get removable => this != DashboardWidget.currentOutbound;
 }

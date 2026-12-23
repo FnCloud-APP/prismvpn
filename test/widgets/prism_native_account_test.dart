@@ -155,7 +155,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Confirm'));
     await tester.pumpAndSettle();
-    expect(find.text('Passwords do not match.'), findsOneWidget);
+    expect(find.text('Passwords do not match'), findsOneWidget);
     verifyNever(() => controller.changePassword(any(), any()));
   });
 }

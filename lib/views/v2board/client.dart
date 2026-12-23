@@ -1,4 +1,5 @@
 import 'auth_surface.dart';
+import 'package:fl_clash/services/v2board/models.dart' show PanelSubscription;
 import 'auth_form.dart';
 import 'package:fl_clash/services/v2board/api.dart';
 import 'benefits.dart';
@@ -57,7 +58,10 @@ class _V2BoardClientState extends ConsumerState<V2BoardClient> {
         );
     _controller.addListener(_changed);
     _notices = PanelNotices(_controller, storage)..addListener(_changedNotices);
-    ref.listenManual(isStartProvider, (previous, next) {
+    ref.listenManual(connectionPhaseProvider.select((phase) => phase.active), (
+      previous,
+      next,
+    ) {
       if (previous == false &&
           next &&
           (_controller.config?.uiEnabled(
@@ -397,22 +401,16 @@ class _PanelLoginViewState extends State<PanelLoginView> {
   Widget build(BuildContext context) {
     final l = context.appLocalizations;
     return Scaffold(
-      appBar: AppBar(title: Text(l.account)),
       body: PrismAuthSurface(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 40),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
+            constraints: const BoxConstraints(maxWidth: 400),
             child: Form(
               key: _form,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Align(
-                    alignment: Alignment.centerLeft,
-                    child: PrismAuthMark(),
-                  ),
-                  const SizedBox(height: 24),
                   Text(
                     l.v2Login,
                     textAlign: TextAlign.left,
@@ -435,7 +433,13 @@ class _PanelLoginViewState extends State<PanelLoginView> {
                     autocorrect: false,
                     autofillHints: const [AutofillHints.username],
                     textInputAction: TextInputAction.next,
-                    decoration: InputDecoration(labelText: l.v2Email),
+                    decoration: InputDecoration(
+                      labelText: l.v2Email,
+                      prefixIcon: const Icon(
+                        Icons.mail_outline_rounded,
+                        size: 18,
+                      ),
+                    ),
                     validator: (value) =>
                         value != null &&
                             RegExp(
@@ -447,50 +451,47 @@ class _PanelLoginViewState extends State<PanelLoginView> {
                   const SizedBox(height: 16),
                   SecretTextFormField(
                     controller: _password,
-                    decoration: InputDecoration(labelText: l.password),
+                    decoration: InputDecoration(
+                      labelText: l.password,
+                      prefixIcon: const Icon(
+                        Icons.lock_outline_rounded,
+                        size: 18,
+                      ),
+                    ),
                     textInputAction: TextInputAction.done,
                     onFieldSubmitted: (_) => _submit(),
                     validator: (value) =>
                         value != null && value.isNotEmpty ? null : l.password,
                   ),
-                  const SizedBox(height: 24),
-                  FilledButton(
-                    onPressed: widget.busy ? null : _submit,
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Text(widget.busy ? l.loading : l.v2Login),
-                    ),
-                  ),
                   if (widget.publicApi != null)
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      children: [
-                        TextButton(
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 38),
+                          ),
+                          icon: const GlyphIcon(AppGlyphs.key, size: 16),
                           onPressed: widget.busy ? null : () => _auth(false),
-                          child: Text(l.v2ForgotPassword),
+                          label: Text(l.v2ForgotPassword),
                         ),
-                        TextButton(
-                          onPressed: widget.busy ? null : () => _auth(true),
-                          child: Text(l.v2CreateAccount),
-                        ),
-                      ],
+                      ),
                     ),
-                  const SizedBox(height: 20),
-                  const Divider(),
-                  const Text('其他登录方式'),
                   const SizedBox(height: 12),
-                  const Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    alignment: WrapAlignment.center,
-                    children: [
-                      OutlinedButton(onPressed: null, child: Text('Google')),
-                      OutlinedButton(onPressed: null, child: Text('GitHub')),
-                      OutlinedButton(onPressed: null, child: Text('Telegram')),
-                    ],
+                  FilledButton.icon(
+                    onPressed: widget.busy ? null : _submit,
+                    icon: const Icon(Icons.login_rounded, size: 18),
+                    label: Text(widget.busy ? l.loading : l.v2Login),
                   ),
-                  const SizedBox(height: 8),
-                  const Text('第三方登录暂未开放'),
+                  if (widget.publicApi != null) ...[
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.person_add_alt_rounded, size: 18),
+                      onPressed: widget.busy ? null : () => _auth(true),
+                      label: Text(l.v2CreateAccount),
+                    ),
+                  ],
                   if (widget.error != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 16),
@@ -510,23 +511,35 @@ class _PanelLoginViewState extends State<PanelLoginView> {
 }
 
 class PanelHomeContent extends StatelessWidget {
-  const PanelHomeContent({super.key});
+  const PanelHomeContent({
+    super.key,
+    this.checkinOnly = false,
+    this.remoteOnly = false,
+  });
+  final bool remoteOnly;
+  final bool checkinOnly;
+  static PanelSubscription? subscriptionOf(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<_PanelScope>()
+      ?.state
+      ._controller
+      .subscription;
   @override
   Widget build(BuildContext context) {
-    final scope = context.dependOnInheritedWidgetOfExactType<_PanelScope>();
-    return scope == null
-        ? const SizedBox.shrink()
-        : Column(
-            children: [
-              PanelCheckinCard(
-                key: ValueKey(scope.state._controller.session),
-                controller: scope.state._controller,
-              ),
-              PanelRemoteHome(
-                controller: scope.state._controller,
-                showNotices: false,
-              ),
-            ],
-          );
+    final controller = context
+        .dependOnInheritedWidgetOfExactType<_PanelScope>()
+        ?.state
+        ._controller;
+    if (controller == null) return const SizedBox.shrink();
+    final session = controller.session;
+    return Column(
+      children: [
+        if (!remoteOnly &&
+            session != null &&
+            controller.config?.uiEnabled('checkin_popup') == true)
+          PanelCheckinCard(key: ValueKey(session), controller: controller),
+        if (!checkinOnly)
+          PanelRemoteHome(controller: controller, showNotices: false),
+      ],
+    );
   }
 }

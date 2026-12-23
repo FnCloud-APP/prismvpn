@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'package:flutter_inappwebview/flutter_inappwebview.dart'
+    show InAppWebViewPlatform;
 import 'remote_web.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/services/v2board/account_api.dart';
@@ -22,7 +24,6 @@ class PanelTicketsPage extends StatefulWidget {
 
 class _PanelTicketsPageState extends State<PanelTicketsPage> {
   PanelController get controller => widget.controller;
-  int? _selectedId;
   String _ticketSearch = '';
   @override
   Widget build(BuildContext context) => PanelDataPage<List<Json>>(
@@ -31,133 +32,169 @@ class _PanelTicketsPageState extends State<PanelTicketsPage> {
     load: controller.tickets,
     builder: (context, tickets, reload) {
       final l = context.appLocalizations;
-      final list = PanelContent(
-        children: [
-          TextFormField(
-            initialValue: _ticketSearch,
-            decoration: InputDecoration(
-              hintText: l.search,
-              prefixIcon: const Padding(
-                padding: EdgeInsets.all(14),
-                child: GlyphIcon(AppGlyphs.search, size: 20),
-              ),
-            ),
-            onChanged: (value) => setState(() => _ticketSearch = value),
+      final search = TextFormField(
+        initialValue: _ticketSearch,
+        decoration: InputDecoration(
+          hintText: l.search,
+          prefixIcon: const Padding(
+            padding: EdgeInsets.all(14),
+            child: GlyphIcon(AppGlyphs.search, size: 20),
           ),
-          const SizedBox(height: 16),
-          Align(
-            alignment: Alignment.centerRight,
-            child: PanelActionButton(
-              label: l.v2NewTicket,
-              action: () async {
-                final levels = [
-                  l.v2PriorityLow,
-                  l.v2PriorityMedium,
-                  l.v2PriorityHigh,
-                ];
-                final result = await panelPush<bool>(
-                  context,
-                  PanelFormPage(
-                    controller: controller,
-                    title: l.v2NewTicket,
-                    glyph: AppGlyphs.compose,
-                    fields: [
-                      PanelField(l.v2Subject),
-                      PanelField(l.v2Priority, options: levels),
-                      PanelField(l.v2Message, multiline: true),
-                    ],
-                    submit: (values) async {
-                      await controller.createTicket(
-                        values[0].trim(),
-                        values[2].trim(),
-                        levels.indexOf(values[1]),
-                      );
-                      return true;
-                    },
-                  ),
+        ),
+        onChanged: (value) => setState(() => _ticketSearch = value),
+      );
+      final create = PanelActionButton(
+        label: l.v2NewTicket,
+        action: () async {
+          final levels = [
+            l.v2PriorityLow,
+            l.v2PriorityMedium,
+            l.v2PriorityHigh,
+          ];
+          final result = await panelPush<bool>(
+            context,
+            PanelFormPage(
+              controller: controller,
+              title: l.v2NewTicket,
+              glyph: AppGlyphs.compose,
+              fields: [
+                PanelField(l.v2Subject),
+                PanelField(l.v2Priority, options: levels),
+                PanelField(l.v2Message, multiline: true),
+              ],
+              submit: (values) async {
+                await controller.createTicket(
+                  values[0].trim(),
+                  values[2].trim(),
+                  levels.indexOf(values[1]),
                 );
-                if (result == true && context.mounted) reload();
+                return true;
               },
             ),
+          );
+          if (result == true && context.mounted) reload();
+        },
+      );
+      return PanelContent(
+        children: [
+          LayoutBuilder(
+            builder: (context, bounds) {
+              if (bounds.maxWidth < 580) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 12,
+                  children: [search, create],
+                );
+              }
+              return Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  SizedBox(width: 340, child: search),
+                  Flexible(
+                    child: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: IntrinsicWidth(child: create),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 20),
           if (tickets.isEmpty) Text(l.v2Empty),
-          for (final ticket in tickets.where(
-            (ticket) => '${ticket['subject'] ?? ''}'.toLowerCase().contains(
-              _ticketSearch.toLowerCase(),
-            ),
-          )) ...[
-            PrismAccountCard(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-              child: ListTile(
-                selected: numberOf(ticket['id']) == _selectedId,
-                selectedTileColor: Theme.of(
-                  context,
-                ).colorScheme.surfaceContainerHighest,
-                title: Text('${ticket['subject'] ?? ''}'),
-                trailing: const GlyphIcon(AppGlyphs.chevronForward, size: 18),
-                subtitle: Text(
-                  '${numberOf(ticket['status']) == 1 ? l.v2TicketClosed : l.v2TicketOpen} · ${panelDate(ticket['updated_at'] ?? ticket['created_at'])}',
-                ),
-                onTap: () async {
-                  if (MediaQuery.sizeOf(context).width >= 1100) {
-                    setState(() => _selectedId = numberOf(ticket['id']));
-                    return;
-                  }
-                  await panelPush<void>(
-                    context,
-                    PanelTicketPage(
-                      controller: controller,
-                      id: numberOf(ticket['id']),
-                    ),
-                  );
-                  if (context.mounted) reload();
-                },
-              ),
-            ),
-            const SizedBox(height: 10),
-          ],
-        ],
-      );
-      return LayoutBuilder(
-        builder: (context, constraints) {
-          if (constraints.maxWidth < 900) return list;
-          return Padding(
-            padding: EdgeInsets.fromLTRB(
-              24,
-              context.sectionsTopPadding + 12,
-              24,
-              24,
-            ),
-            child: PrismAccountCard(
-              padding: EdgeInsets.zero,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+          LayoutBuilder(
+            builder: (context, bounds) {
+              final count = bounds.maxWidth >= 920
+                  ? 3
+                  : bounds.maxWidth >= 580
+                  ? 2
+                  : 1;
+              final filtered = tickets
+                  .where(
+                    (ticket) => '${ticket['subject'] ?? ''}'
+                        .toLowerCase()
+                        .contains(_ticketSearch.toLowerCase()),
+                  )
+                  .toList();
+              if (tickets.isNotEmpty && filtered.isEmpty) {
+                return Text(l.v2Empty);
+              }
+              return Wrap(
+                spacing: 14,
+                runSpacing: 14,
                 children: [
-                  SizedBox(width: 320, child: list),
-                  const VerticalDivider(width: 1),
-                  Expanded(
-                    child: _selectedId == null
-                        ? Center(
-                            child: GlyphIcon(
-                              AppGlyphs.compose,
-                              size: 64,
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant,
-                            ),
-                          )
-                        : PanelTicketPage(
-                            key: ValueKey(_selectedId),
-                            controller: controller,
-                            id: _selectedId!,
+                  for (final ticket in filtered)
+                    SizedBox(
+                      width: (bounds.maxWidth - 14 * (count - 1)) / count,
+                      child: PrismAccountCard(
+                        padding: EdgeInsets.zero,
+                        child: ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 10,
                           ),
-                  ),
+                          title: Text(
+                            '${ticket['subject'] ?? ''}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyle.headline.of(
+                              context,
+                              emphasized: true,
+                            ),
+                          ),
+                          trailing: const GlyphIcon(
+                            AppGlyphs.chevronForward,
+                            size: 16,
+                          ),
+                          subtitle: Padding(
+                            padding: const EdgeInsets.only(top: 10),
+                            child: Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                PrismAccountStatus(
+                                  numberOf(ticket['status']) == 1
+                                      ? l.v2TicketClosed
+                                      : l.v2TicketOpen,
+                                  pending: numberOf(ticket['status']) == 0,
+                                ),
+                                if (ticket['level'] != null)
+                                  PrismAccountStatus(switch (numberOf(
+                                    ticket['level'],
+                                  )) {
+                                    0 => l.v2PriorityLow,
+                                    1 => l.v2PriorityMedium,
+                                    _ => l.v2PriorityHigh,
+                                  }),
+                                Text(
+                                  panelDate(
+                                    ticket['updated_at'] ??
+                                        ticket['created_at'],
+                                  ),
+                                  style: AppTextStyle.caption1.of(context),
+                                ),
+                              ],
+                            ),
+                          ),
+                          onTap: () async {
+                            await panelPush<void>(
+                              context,
+                              PanelTicketPage(
+                                controller: controller,
+                                id: numberOf(ticket['id']),
+                              ),
+                            );
+                            if (context.mounted) reload();
+                          },
+                        ),
+                      ),
+                    ),
                 ],
-              ),
-            ),
-          );
-        },
+              );
+            },
+          ),
+        ],
       );
     },
   );
@@ -395,7 +432,7 @@ class PanelDocumentPage extends StatelessWidget {
     load: () => controller.document(id, language),
     builder: (context, document, reload) {
       final html = panelDocumentHtml(document);
-      if (!Platform.isLinux) {
+      if (!Platform.isLinux && InAppWebViewPlatform.instance != null) {
         final scheme = Theme.of(context).colorScheme;
         String css(Color value) =>
             '#${value.toARGB32().toRadixString(16).padLeft(8, '0').substring(2)}';
@@ -495,6 +532,65 @@ class PanelTrafficPage extends StatelessWidget {
     load: controller.trafficLog,
     builder: (context, rows, reload) => PanelContent(
       children: [
+        if (controller.subscription case final plan? when plan.total > 0) ...[
+          PrismAccountCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  context.appLocalizations.v2TrafficRemaining,
+                  style: AppTextStyle.footnote.of(context),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      panelTraffic(
+                        (plan.total - plan.used).clamp(0, plan.total),
+                      ),
+                      style: AppTextStyle.largeTitle.of(
+                        context,
+                        emphasized: true,
+                      ),
+                    ),
+                    Text(
+                      '/ ${panelTraffic(plan.total)}',
+                      style: AppTextStyle.subheadline.of(context),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                LinearProgressIndicator(
+                  value: (1 - plan.used / plan.total).clamp(0, 1),
+                  minHeight: 7,
+                  borderRadius: BorderRadius.circular(6),
+                  color: context.colorScheme.success,
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        plan.planName,
+                        style: AppTextStyle.footnote.of(context),
+                      ),
+                    ),
+                    Text(
+                      '${((1 - plan.used / plan.total).clamp(0, 1) * 100).toStringAsFixed(1)}%',
+                      style: AppTextStyle.footnote.of(
+                        context,
+                        emphasized: true,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
         if (rows.isNotEmpty) ...[
           PrismAccountMetrics(
             values: [
@@ -517,18 +613,85 @@ class PanelTrafficPage extends StatelessWidget {
           const SizedBox(height: 24),
         ],
         if (rows.isEmpty) Text(context.appLocalizations.v2Empty),
-        for (final row in rows) ...[
-          PrismAccountCard(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            child: ListTile(
-              title: Text(panelDate(row['record_at'])),
-              subtitle: Text(
-                '↑ ${panelTraffic(row['u'])}    ↓ ${panelTraffic(row['d'])}\n${context.appLocalizations.v2TrafficRate}: ${row['server_rate'] ?? 1}× · ${context.appLocalizations.total}: ${panelTraffic(numberOf(row['u']) + numberOf(row['d']))}',
-              ),
-            ),
+        if (rows.isNotEmpty)
+          LayoutBuilder(
+            builder: (context, room) {
+              final l = context.appLocalizations;
+              final wide =
+                  room.maxWidth >= MediaQuery.textScalerOf(context).scale(720);
+              final labels = [
+                l.time,
+                l.upload,
+                l.download,
+                l.v2TrafficRate,
+                l.total,
+              ];
+              Widget line(List<String> values, {bool heading = false}) => Row(
+                children: [
+                  for (var i = 0; i < values.length; i++)
+                    Expanded(
+                      flex: i == 0 ? 3 : 2,
+                      child: Text(
+                        values[i],
+                        textAlign: i == 0 ? TextAlign.start : TextAlign.end,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: heading || i == 4
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                          color: heading
+                              ? context.colorScheme.onSurfaceVariant
+                              : context.colorScheme.onSurface,
+                        ),
+                      ),
+                    ),
+                ],
+              );
+              return PrismAccountCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (wide) line(labels, heading: true),
+                    for (final row in rows) ...[
+                      if (wide || row != rows.first) const Divider(height: 30),
+                      if (wide)
+                        line([
+                          panelDate(row['record_at']),
+                          panelTraffic(row['u']),
+                          panelTraffic(row['d']),
+                          "${row['server_rate'] ?? 1}×",
+                          panelTraffic(numberOf(row['u']) + numberOf(row['d'])),
+                        ])
+                      else ...[
+                        Text(
+                          panelDate(row['record_at']),
+                          style: AppTextStyle.subheadline.of(
+                            context,
+                            emphasized: true,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 14,
+                          runSpacing: 6,
+                          children: [
+                            Text('↑ ${panelTraffic(row['u'])}'),
+                            Text('↓ ${panelTraffic(row['d'])}'),
+                            Text(
+                              "${l.v2TrafficRate} ${row['server_rate'] ?? 1}×",
+                            ),
+                            Text(
+                              '${l.total} ${panelTraffic(numberOf(row['u']) + numberOf(row['d']))}',
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ],
+                ),
+              );
+            },
           ),
-          const SizedBox(height: 8),
-        ],
       ],
     ),
   );
@@ -566,9 +729,11 @@ class _PrismTicketMessage extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 760),
         child: Container(
-          padding: const EdgeInsets.all(22),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: ShapeDecoration(
-            shape: AppShape.xl,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
             color: mine ? scheme.primary : scheme.surfaceContainer,
           ),
           child: Column(

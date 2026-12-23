@@ -45,6 +45,7 @@ enum CoreMethod {
   sideLoadExternalProvider,
   startLog,
   stopLog,
+  listenerStatus,
   startListener,
   stopListener,
   getMemoryStats,

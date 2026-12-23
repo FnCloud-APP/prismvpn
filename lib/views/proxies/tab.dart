@@ -206,8 +206,15 @@ class ProxiesTabViewState extends ConsumerState<ProxiesTabView>
                   Expanded(
                     child: WidthBuilder(
                       builder: (_, width) {
-                        final columns = widget.picker
-                            ? 1
+                        final columns =
+                            widget.picker ||
+                                proxiesLayout == ProxiesLayout.standard
+                            ? (width >=
+                                      MediaQuery.textScalerOf(
+                                        context,
+                                      ).scale(700)
+                                  ? 2
+                                  : 1)
                             : getProxiesColumns(
                                 max(width - 32, 0),
                                 proxiesLayout,
@@ -282,7 +289,7 @@ class ProxyGroupView extends ConsumerWidget {
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: columns,
           mainAxisSpacing: proxyGridSpacing,
-          crossAxisSpacing: 8,
+          crossAxisSpacing: 14,
           mainAxisExtent: getItemHeight(cardType),
         ),
         itemCount: proxies.length,

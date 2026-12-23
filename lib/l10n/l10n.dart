@@ -55,6 +55,46 @@ class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations);
   }
 
+  /// `Preview only. Open the regular build to connect.`
+  String get prismPreviewOnly {
+    return Intl.message(
+      'Preview only. Open the regular build to connect.',
+      name: 'prismPreviewOnly',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `System proxy setup failed. Check network permissions.`
+  String get prismProxyFailed {
+    return Intl.message(
+      'System proxy setup failed. Check network permissions.',
+      name: 'prismProxyFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Local listener only. Enable network takeover in advanced settings.`
+  String get prismListenerOnly {
+    return Intl.message(
+      'Local listener only. Enable network takeover in advanced settings.',
+      name: 'prismListenerOnly',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Listener or tunnel startup failed. Check ports and permissions.`
+  String get prismListenerFailed {
+    return Intl.message(
+      'Listener or tunnel startup failed. Check ports and permissions.',
+      name: 'prismListenerFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Required`
   String get v2Required {
     return Intl.message('Required', name: 'v2Required', desc: '', args: []);

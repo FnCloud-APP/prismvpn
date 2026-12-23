@@ -40,6 +40,22 @@ func handleGetIsInit() bool {
 	return isInit.Load()
 }
 
+// A start acknowledgement is not proof of a successful bind. Read only
+// the listeners owned by this core, never a port opened by another app.
+type listenerStatus struct {
+	Port int  `json:"port"`
+	Tun  bool `json:"tun"`
+}
+
+func handleListenerStatus() listenerStatus {
+	configMu.Lock()
+	defer configMu.Unlock()
+	if !isRunning.Load() {
+		return listenerStatus{}
+	}
+	return listenerStatus{Port: listener.GetPorts().MixedPort, Tun: listener.GetTunConf().Enable}
+}
+
 func handleStartListener() bool {
 	configMu.Lock()
 	defer configMu.Unlock()

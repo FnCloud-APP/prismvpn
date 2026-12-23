@@ -328,7 +328,9 @@ void main() {
       expectRevealed(tester);
     });
 
-    testWidgets('not in a picker, whose bar is left empty', (tester) async {
+    testWidgets('picker starts at the top and exposes all import methods', (
+      tester,
+    ) async {
       await pumpProfiles(
         tester,
         profiles: profiles,
@@ -339,7 +341,12 @@ void main() {
 
       expect(find.text(profiles.first.label), findsOneWidget);
       expect(find.text(selected.label), findsNothing);
-      expect(find.byType(AppBarActionButton), findsNothing);
+      final l = currentAppLocalizations;
+      await tester.tap(find.byTooltip(l.addProfile));
+      await tester.pumpAndSettle();
+      for (final label in [l.qrcode, l.file, l.link, l.customProfile]) {
+        expect(find.text(label), findsOneWidget);
+      }
     });
 
     testWidgets('not when the kept page becomes active again', (tester) async {

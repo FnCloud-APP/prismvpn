@@ -70,6 +70,8 @@ mixin CoreInterface {
 
   Future<RouteCheck?> checkRoutes(CheckRoutesParams params);
 
+  Future<({int port, bool tun})> listenerStatus();
+
   Future<bool> startListener();
 
   Future<bool> stopListener();
@@ -572,6 +574,15 @@ abstract class CoreHandlerInterface with CoreInterface {
         logLevel: coreFailureLogLevel(error),
       );
     }
+  }
+
+  @override
+  Future<({int port, bool tun})> listenerStatus() async {
+    final data = await _invokeMethod<Map<String, dynamic>>(
+      method: CoreMethod.listenerStatus,
+      timeout: const Duration(seconds: 3),
+    );
+    return (port: data?['port'] as int? ?? 0, tun: data?['tun'] == true);
   }
 
   @override
